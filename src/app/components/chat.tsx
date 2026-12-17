@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
 import {
   ArrowLeft01Icon,
@@ -13,7 +13,6 @@ import {
   LinkSquare02Icon,
   LockIcon,
   Mic01Icon,
-  PauseIcon,
   PlusSignIcon,
   StickerIcon,
 } from '@hugeicons/core-free-icons'
@@ -120,6 +119,16 @@ export function ChatScreen({
   )
 }
 
+/** Relógio de mensagem ainda enviando. */
+function Clock() {
+  return (
+    <svg viewBox="0 0 16 16" width="13" height="13" aria-label="Enviando" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
+      <circle cx="8" cy="8" r="6.2" />
+      <path d="M8 4.8V8l2.2 1.4" />
+    </svg>
+  )
+}
+
 /** Check duplo azul (lida), como nas mensagens enviadas do WhatsApp. */
 function ReadTicks() {
   return (
@@ -180,7 +189,7 @@ function Bubble({ msg, first, onPick }: { msg: Msg; first: boolean; onPick: (cho
           style={{ backgroundColor: mine ? WA.out : WA.in }}
         >
           {msg.link && <p className="font-semibold">{msg.link.title}</p>}
-          {msg.audio !== undefined && <AudioLine seconds={msg.audio} />}
+          {msg.audio !== undefined && <AudioLine seconds={msg.audio} src={msg.audioSrc} />}
           {msg.text && <p className="whitespace-pre-line">{msg.text}</p>}
           {msg.items && (
             <ul className="flex list-disc flex-col gap-1 pl-5">
@@ -196,7 +205,7 @@ function Bubble({ msg, first, onPick }: { msg: Msg; first: boolean; onPick: (cho
             <span className="text-[13px]">{msg.link ? msg.link.sub : ''}</span>
             <span className="flex shrink-0 items-center gap-1">
               {msg.time}
-              {mine && <ReadTicks />}
+              {mine && (msg.audio !== undefined && !msg.transcribed ? <Clock /> : <ReadTicks />)}
             </span>
           </span>
         </div>
@@ -239,14 +248,40 @@ const AUDIO_BARS = 30
 
 /**
  * Mensagem de voz enviada, igual à do WhatsApp: foto com o selo do microfone, play, forma de onda com a bolinha do
- * progresso e a duração. O áudio continua no celular do treinador (só a cópia do Ginga é apagada, e quem avisa é a
- * resposta do Ginga). O play anda pela onda, sem som: é um protótipo.
+ * progresso e a duração. Com `src` (o áudio antigo da conversa), o play toca o arquivo de verdade; sem ele (os áudios
+ * gravados no teste), a bolinha anda pela onda sem som. O aviso de que a cópia do Ginga foi apagada fica na resposta
+ * do Ginga.
  */
-function AudioLine({ seconds }: { seconds: number }) {
+function AudioLine({ seconds, src }: { seconds: number; src?: string }) {
   const [playing, setPlaying] = useState(false)
   const [pos, setPos] = useState(0)
+  const audio = useRef<HTMLAudioElement | null>(null)
+
+  // Com arquivo: o progresso vem do próprio áudio.
   useEffect(() => {
-    if (!playing) return
+    if (!src) return
+    const el = new Audio(import.meta.env.BASE_URL + src)
+    el.preload = 'metadata'
+    const tick = () => setPos(el.duration ? el.currentTime / el.duration : 0)
+    const end = () => {
+      setPlaying(false)
+      setPos(0)
+      el.currentTime = 0
+    }
+    el.addEventListener('timeupdate', tick)
+    el.addEventListener('ended', end)
+    audio.current = el
+    return () => {
+      el.pause()
+      el.removeEventListener('timeupdate', tick)
+      el.removeEventListener('ended', end)
+      audio.current = null
+    }
+  }, [src])
+
+  // Sem arquivo: só a animação, no tempo da duração.
+  useEffect(() => {
+    if (!playing || src) return
     const start = performance.now() - pos * seconds * 1000
     const t = window.setInterval(() => {
       const p = Math.min((performance.now() - start) / (seconds * 1000), 1)
@@ -258,6 +293,16 @@ function AudioLine({ seconds }: { seconds: number }) {
     }, 100)
     return () => window.clearInterval(t)
   }, [playing]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const toggle = () => {
+    const el = audio.current
+    if (el) {
+      if (playing) el.pause()
+      else void el.play().catch(() => setPlaying(false))
+    }
+    setPlaying(!playing)
+  }
+
   const shown = playing || pos > 0 ? Math.floor(pos * seconds) : seconds
   const lit = Math.round(pos * AUDIO_BARS)
   return (
@@ -271,7 +316,7 @@ function AudioLine({ seconds }: { seconds: number }) {
       <button
         type="button"
         aria-label={playing ? 'Pausar áudio' : 'Ouvir áudio'}
-        onClick={() => setPlaying(!playing)}
+        onClick={toggle}
         className="flex size-8 shrink-0 items-center justify-center"
         style={{ color: '#54656F' }}
       >
@@ -286,10 +331,7 @@ function AudioLine({ seconds }: { seconds: number }) {
               style={{ height: `${25 + ((i * 37) % 70)}%`, backgroundColor: i < lit ? '#54656F' : '#A5B0B5' }}
             />
           ))}
-          <span
-            className="absolute size-3 -translate-x-1/2 rounded-full"
-            style={{ left: `${pos * 100}%`, backgroundColor: WA.read }}
-          />
+          <span className="absolute size-3 -translate-x-1/2 rounded-full" style={{ left: `${pos * 100}%`, backgroundColor: WA.read }} />
         </span>
         <span className="text-[11px] tabular-nums" style={{ color: WA.meta }}>
           {fmt(shown)}
@@ -340,13 +382,12 @@ type Rec = { mode: 'hold' | 'locked'; seconds: number; paused: boolean; dx: numb
 /**
  * Barra de mensagem do WhatsApp. Vazia: "+", campo com figurinha, câmera e microfone. Com texto: o botão verde de
  * enviar. Microfone, como no app: segurar grava e soltar envia; arrastar para a esquerda cancela; arrastar para cima
- * trava, e aí aparecem lixeira, pausa e enviar. Um toque rápido só mostra a dica "Segure para gravar". Sem `onSend`
+ * trava. Um toque (como no WhatsApp atual) já começa a gravar no modo mãos livres: lixeira, pausa e enviar. Sem `onSend`
  * (WhatsApp da família), a barra aparece mas não faz nada. Sobe junto com o teclado simulado (--kb).
  */
 function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: string }) => void }) {
   const [text, setText] = useState('')
   const [rec, setRec] = useState<Rec | null>(null)
-  const [hint, setHint] = useState(false)
   const keys = useTextKeyboard()
   const recRef = useRef<Rec | null>(null)
   useEffect(() => {
@@ -361,11 +402,6 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
     return () => window.clearInterval(t)
   }, [recording])
 
-  useEffect(() => {
-    if (!hint) return
-    const t = window.setTimeout(() => setHint(false), 2600)
-    return () => window.clearTimeout(t)
-  }, [hint])
 
   const sendAudio = (seconds: number) => {
     onSend?.({ audio: Math.max(seconds, 4) })
@@ -385,7 +421,6 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
     e.preventDefault()
     keys.release()
     ;(document.activeElement as HTMLElement | null)?.blur?.()
-    setHint(false)
     const x0 = e.clientX
     const y0 = e.clientY
     const t0 = performance.now()
@@ -408,10 +443,9 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
       const r = recRef.current
       finish()
       if (!r || r.mode !== 'hold') return
-      if (performance.now() - t0 < TAP_MS) {
-        setRec(null)
-        setHint(true)
-      } else sendAudio(r.seconds)
+      // Toque rápido: como no WhatsApp atual, já grava (mãos livres, com lixeira, pausa e enviar). Segurar e soltar envia.
+      if (performance.now() - t0 < TAP_MS) setRec({ ...r, mode: 'locked', dx: 0, dy: 0 })
+      else sendAudio(r.seconds)
     }
     const finish = () => {
       window.removeEventListener('pointermove', move)
@@ -431,22 +465,26 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
     // Travada (mãos livres): tempo e onda em cima; lixeira, pausa e enviar embaixo.
     body = (
       <div className="flex w-full flex-col gap-2 px-1">
-        <div className="flex h-10 items-center gap-3 rounded-full bg-white px-4">
+        {/* Tempo à esquerda e a onda nascendo da direita, com pontinhos antes dela, como no WhatsApp atual. */}
+        <div className="flex h-10 items-center gap-3 rounded-full bg-white px-4 shadow-[0_1px_3px_rgba(0,0,0,0.12)]">
           <span className="text-[15px] tabular-nums">{fmt(rec.seconds)}</span>
-          <Wave bars={30} live={!rec.paused} className="h-5 flex-1" color="#8696A0" />
+          <span className="flex min-w-0 flex-1 items-center justify-end gap-1 overflow-hidden">
+            <span className="h-0 flex-1 border-t-2 border-dotted" style={{ borderColor: '#B5BEC3' }} />
+            <Wave bars={Math.min(26, 3 + rec.seconds * 3)} live={!rec.paused} className="h-5 shrink-0" color="#54656F" />
+          </span>
         </div>
         <div className="flex items-center justify-between">
           <button type="button" aria-label="Apagar gravação" onClick={() => setRec(null)} className={iconBtn}>
-            <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.8} className="size-6" style={{ color: WA.icon }} />
+            <HugeiconsIcon icon={Delete02Icon} strokeWidth={1.8} className="size-6" style={{ color: WA.red }} />
           </button>
           <button
             type="button"
             aria-label={rec.paused ? 'Continuar gravando' : 'Pausar gravação'}
             onClick={() => setRec({ ...rec, paused: !rec.paused })}
-            className="flex size-10 items-center justify-center rounded-full border-2"
-            style={{ borderColor: WA.red, color: WA.red }}
+            className="flex size-10 items-center justify-center"
+            style={{ color: rec.paused ? WA.red : WA.text }}
           >
-            <HugeiconsIcon icon={rec.paused ? Mic01Icon : PauseIcon} strokeWidth={2.2} className="size-5" />
+            {rec.paused ? <HugeiconsIcon icon={Mic01Icon} strokeWidth={2.2} className="size-6" /> : <PauseGlyph />}
           </button>
           <button
             type="button"
@@ -558,20 +596,6 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
       className="relative flex shrink-0 items-center gap-2 px-3 pt-2 transition-[padding-bottom] duration-200"
       style={{ backgroundColor: WA.bar, paddingBottom: 'max(calc(var(--safe-bottom) + 4px), calc(var(--kb, 0px) + 8px))' }}
     >
-      {/* Dica do toque rápido no microfone, como no WhatsApp. */}
-      <AnimatePresence>
-        {hint && (
-          <motion.p
-            role="status"
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            className="absolute right-2 bottom-full mb-2 rounded-lg bg-[#1F2C34]/90 px-3 py-2 text-sm text-white shadow-lg"
-          >
-            Segure para gravar e solte para enviar
-          </motion.p>
-        )}
-      </AnimatePresence>
       {body}
       {/* O microfone é sempre o último filho da barra, o mesmo elemento ao começar a segurar. */}
       {mic}

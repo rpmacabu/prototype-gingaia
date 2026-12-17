@@ -1,5 +1,5 @@
 import type { TaskId } from '@/app/data'
-import { findCard, findText, holdEl, pause, settle, sleep, tapEl, waitFor } from './person'
+import { findCard, findText, pause, settle, sleep, tapEl, waitFor } from './person'
 
 /**
  * Roteiros do Play, um por tarefa: o caminho de quem acerta, no ritmo de uma pessoa. Os elementos são achados pelo
@@ -17,10 +17,12 @@ async function openLink(label: string) {
 }
 
 export const SCRIPTS: Record<TaskId, () => Promise<void>> = {
-  // Segura o microfone uns segundos e solta (envia, como no WhatsApp) → escolhe o Theo zagueiro → Está certo.
+  // Toca no microfone (já grava, como no WhatsApp atual) → fala uns segundos → enviar → escolhe o Theo zagueiro → Está certo.
   async registrar() {
     await pause(500)
-    await holdEl(text('Gravar áudio'), 4200, 'o microfone')
+    await tapEl(text('Gravar áudio'), 'o microfone')
+    await sleep(4200)
+    await tapEl(text('Enviar áudio'), 'o botão de enviar o áudio')
     await botAnswer('Theo A. · zagueiro')
     await pause(900)
     await tapEl(text('Theo A. · zagueiro'), 'o Theo A.')

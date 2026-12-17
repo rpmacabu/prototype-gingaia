@@ -26,6 +26,8 @@ export type Msg = {
   items?: { title: string; text: string }[]
   /** Áudio da pessoa: duração em segundos. */
   audio?: number
+  /** Arquivo do áudio, em public/ (só o áudio antigo da conversa tem; os gravados no teste tocam sem som). */
+  audioSrc?: string
   /** Áudio já transcrito e apagado. */
   transcribed?: boolean
   /** Botões de resposta. Depois de tocar um, os outros somem e o escolhido fica marcado. */
@@ -77,7 +79,8 @@ const coachHistory = (): Msg[] => [
     time: '09:12',
     text: 'Oi, Marcos! Sou o Ginga, do Serra Azul FC. Depois do treino, me mande um áudio falando dos atletas que você quiser. Eu separo por atleta e guardo na ficha de cada um, nos critérios do clube. O áudio é apagado assim que eu transcrevo.',
   }),
-  m({ from: 'me', day: '9 de dezembro', time: '19:02', audio: 41, transcribed: true }),
+  // Voz sintética (say, voz Reed pt-BR), lendo as observações do treino de 9/12. Não é voz de ninguém.
+  m({ from: 'me', day: '9 de dezembro', time: '19:02', audio: 41, audioSrc: 'audio/marcos-09-12.m4a', transcribed: true }),
   m({
     from: 'bot',
     time: '19:02',
