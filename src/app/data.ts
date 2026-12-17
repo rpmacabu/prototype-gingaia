@@ -29,7 +29,7 @@ export const PERSONA_LABEL: Record<Persona, string> = {
 
 /**
  * Critérios do modelo de avaliação do clube (o Serra Azul já usava esse modelo em papel). O Ginga organiza os registros
- * nesses critérios; não inventa categorias próprias. O conceito de cada critério é dado pelo treinador.
+ * nesses critérios; não inventa categorias próprias. A nota de cada critério é dada pelo treinador.
  */
 export const CRITERIA = [
   { id: 'passe', label: 'Domínio e passe' },
@@ -40,9 +40,25 @@ export const CRITERIA = [
 ] as const
 export type CriterionId = (typeof CRITERIA)[number]['id']
 
-/** Escala do modelo do clube. A IA não escolhe: deixa em branco para o treinador. */
-export const GRADES = ['Em desenvolvimento', 'Adequado', 'Destaque'] as const
+/** Escala do modelo do clube: nota de 1 a 10 por critério. A IA não escolhe: deixa em branco para o treinador. */
+export const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
 export type Grade = (typeof GRADES)[number]
+
+/** Legenda da escala, como o clube usa na ficha. */
+export const GRADE_GUIDE = [
+  { range: '1 a 4', label: 'Em desenvolvimento' },
+  { range: '5 a 7', label: 'Adequado para a idade' },
+  { range: '8 a 10', label: 'Destaque' },
+] as const
+
+/** Notas que o treinador deu ao Theo A. no 1º semestre: aparecem ao lado, para comparar a evolução. */
+export const THEO_PREVIOUS: Record<CriterionId, Grade> = {
+  passe: 5,
+  decisao: 4,
+  posicionamento: 7,
+  coragem: 4,
+  atitude: 8,
+}
 
 export type Athlete = {
   id: string
@@ -173,7 +189,7 @@ export const COVERAGE = [
  * Tarefas do teste, uma por vez (painel de tarefas). Cenário curto + pedido, sem as palavras dos botões, para não dar
  * a dica do caminho. Cada tarefa diz quem está com o celular (`persona`).
  * Critério de sucesso (para quem modera): 1 = áudio mandado, o Theo certo escolhido (o zagueiro) e o registro
- * confirmado; 2 = dizer Heitor, Samuel e Benício; 3 = os 5 conceitos escolhidos e a avaliação do Theo A. enviada à
+ * confirmado; 2 = dizer Heitor, Samuel e Benício; 3 = as 5 notas escolhidas e a avaliação do Theo A. enviada à
  * coordenação; 4 = só as avaliações aprovadas liberadas (as em rascunho ficam); 5 = autorizar e abrir a avaliação do Theo.
  * Cada uma testa uma hipótese do plano de janeiro (H1 a H5).
  */
@@ -183,36 +199,36 @@ export const TASKS = [
     persona: 'treinador' as Persona,
     title: 'Depois do treino',
     scenario:
-      'Você é o Marcos, treinador do Sub-11. O treino acabou agora. O Davi errou muitos passes de primeira, mas não desistiu; o Gael fez dois desarmes bem colocados; e o Theo zagueiro fugiu de novo da dividida pelo alto.',
-    ask: 'Guarde o que você viu desses três, do jeito mais rápido para você.',
+      'Você treina o Sub-11 e o treino acabou agora. Você viu três coisas: o Davi errou muitos passes de primeira, o Gael fez dois bons desarmes e o Theo, zagueiro, fugiu da bola alta.',
+    ask: 'Anote essas três observações para não esquecer. Use o celular para isso.',
   },
   {
     id: 'lembrete',
     persona: 'treinador' as Persona,
     title: 'Antes do treino',
-    scenario: 'Falta uma hora para o treino de quinta. Você quer prestar atenção em quem anda sumido das suas observações.',
-    ask: 'Descubra de quais atletas você não fala nada há mais tempo.',
+    scenario: 'Falta uma hora para o treino. Você quer dar atenção a quem tem ficado de fora das suas anotações.',
+    ask: 'Descubra quais atletas estão há mais tempo sem nenhuma anotação. Diga os nomes em voz alta.',
   },
   {
     id: 'avaliar',
     persona: 'treinador' as Persona,
     title: 'Fim de semestre',
-    scenario: 'A coordenação pediu as avaliações do semestre até sexta, no modelo do clube.',
-    ask: 'Deixe pronta a avaliação do Theo zagueiro e entregue para a coordenação.',
+    scenario: 'É fim de semestre. A coordenação pediu a avaliação de cada atleta até sexta.',
+    ask: 'Faça a avaliação do Theo, o zagueiro, e entregue para a coordenação.',
   },
   {
     id: 'liberar',
     persona: 'coordenacao' as Persona,
     title: 'Coordenação',
-    scenario: 'Agora você é a Renata, coordenadora da base. Os treinadores do Sub-11 já fecharam parte das avaliações.',
-    ask: 'Faça chegar às famílias as avaliações que estão prontas. As que o treinador ainda não fechou não podem sair.',
+    scenario: 'Agora imagine que você coordena a base do clube. O treinador do Sub-11 já terminou algumas avaliações.',
+    ask: 'Mande para as famílias só as avaliações que o treinador já terminou.',
   },
   {
     id: 'familia',
     persona: 'familia' as Persona,
     title: 'Família',
-    scenario: 'Agora você é a Paula, mãe do Theo, que joga no Sub-11. Chegou uma mensagem do clube no seu WhatsApp.',
-    ask: 'Resolva o que a mensagem pede e descubra como foi o semestre do Theo.',
+    scenario: 'Agora imagine que você é responsável pelo Theo, atleta do Sub-11. O clube mandou uma mensagem para você.',
+    ask: 'Responda à mensagem e descubra como foi o semestre do Theo.',
   },
 ] as const
 

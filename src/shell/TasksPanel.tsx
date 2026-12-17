@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Cancel01Icon, Loading03Icon, PlayIcon, RefreshIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Loading03Icon, PlayIcon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { useDevice } from '@/core/device'
 import { cn } from '@/lib/utils'
 import { PERSONA_HOME, PERSONA_LABEL, TASKS, type Persona } from '@/app/data'
-import { store, useStore, type TaskStatus } from '@/app/store'
+import { store, useStore } from '@/app/store'
 import { CYCLE_ORDER, TestIcon } from './test-icons'
 import { setPlaying, useDemo, usePlaying } from './autoplay/demo'
 import { hideFinger, sleep } from './autoplay/person'
@@ -101,8 +101,8 @@ function AnimatedHeight({ children }: { children: React.ReactNode }) {
 /**
  * As tarefas do teste de usabilidade como um passo a passo: uma por vez, na ordem, sem mostrar as próximas (como no
  * Maze e no Lookback), para não dar pistas nem sobrecarregar. Antes de começar: o texto completo (cenário + pedido) e
- * "Começar", que leva o app ao estado inicial da tarefa. Durante: o mesmo texto (é o texto da tarefa), com "Pular" e
- * "Terminei", que pedem confirmação no próprio botão. Encerrar passa para a próxima (fade + leve deslize). Sem
+ * "Começar", que leva o app ao estado inicial da tarefa. Durante: o mesmo texto (é o texto da tarefa), com "Próxima",
+ * sem confirmação. Encerrar passa para a próxima (fade + leve deslize). Sem
  * parabéns nem acerto: o critério de sucesso fica com quem modera, e o status de cada uma fica guardado no store.
  */
 export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowDemo?: boolean }) {
@@ -114,7 +114,7 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
   const goHome = useGoHome()
   const reduce = useReducedMotion()
   const task = TASKS[taskIndex]
-  // No fim, o card mantém a altura da última tarefa (o "Recomeçar" fica no lugar dos botões, nada pula).
+  // No fim, o card mantém a altura da última tarefa (o "Voltar ao início" fica no lugar dos botões, nada pula).
   const rootRef = useRef<HTMLDivElement>(null)
   const lastHeight = useRef(0)
   useLayoutEffect(() => {
@@ -126,7 +126,7 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
     } else if (lastHeight.current) el.style.minHeight = `${lastHeight.current}px`
   })
 
-  // Modo automático ("Auto mode"): o celular faz a tarefa sozinho e, no fim, ela é encerrada como no Terminei. Faltou algo na tela,
+  // Modo automático ("Auto mode"): o celular faz a tarefa sozinho e, no fim, ela é encerrada como no Próxima. Faltou algo na tela,
   // o Play para com o aviso, sem encerrar.
   const play = async () => {
     if (!task || playing) return
@@ -182,7 +182,7 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
       </Button>
     </div>
   ) : !task ? (
-    // Fim: o "Recomeçar" vira o botão principal, com a largura toda, no lugar dos botões da tarefa.
+    // Fim: o "Voltar ao início" vira o botão principal, com a largura toda, no lugar dos botões da tarefa.
     <Button
       className="w-full"
       onClick={() => {
@@ -190,32 +190,29 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
         goHome()
       }}
     >
-      <HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />
-      Recomeçar
+      Voltar ao início
     </Button>
   ) : taskStarted && demo ? (
     <div className="flex flex-col gap-2">
-      {/* Auto mode: Pular (sem confirmação, quem apresenta sabe o que faz; do tamanho do texto) e Play, com o resto. */}
-      <div className="flex gap-2">
-        <Button variant="outline" className="shrink-0" disabled={playing} onClick={() => store.endTask('pulada')}>
-          Pular
-        </Button>
-        <Button className="flex-1" disabled={playing} aria-busy={playing} onClick={play}>
-          {playing ? (
-            <HugeiconsIcon icon={Loading03Icon} strokeWidth={2} className="animate-spin" data-icon="inline-start" />
-          ) : (
-            <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />
-          )}
-          Play
-        </Button>
-      </div>
+      {/* Auto mode: só o Play, com a largura toda. */}
+      <Button className="w-full" disabled={playing} aria-busy={playing} onClick={play}>
+        {playing ? (
+          <HugeiconsIcon icon={Loading03Icon} strokeWidth={2} className="animate-spin" data-icon="inline-start" />
+        ) : (
+          <HugeiconsIcon icon={PlayIcon} strokeWidth={2} data-icon="inline-start" />
+        )}
+        Play
+      </Button>
       {/* Aviso só da tarefa (e da rodada do teste) em que o Play parou. */}
       {playError && playError.id === task.id && playError.run === run && (
         <p className="text-sm text-destructive">{playError.msg} O Play parou.</p>
       )}
     </div>
   ) : taskStarted ? (
-    <EndButtons key={task.id} />
+    // Sem Pular e sem confirmação: "Próxima" encerra a tarefa e passa para a seguinte (na última, vai para o fim).
+    <Button className="w-full" onClick={() => store.endTask('feita')}>
+      Próxima
+    </Button>
   ) : (
     <Button
       onClick={() => {
@@ -233,7 +230,7 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
   const actionsKey = intro || freeMode || !task ? stepKey : `${task.id}-${taskStarted ? (demo ? 'play' : 'end') : 'start'}`
 
   return (
-    // A altura anima entre as etapas (AnimatedHeight). No fim, o card mantém a altura da última tarefa e o "Recomeçar"
+    // A altura anima entre as etapas (AnimatedHeight). No fim, o card mantém a altura da última tarefa e o "Voltar ao início"
     // fica onde estavam os botões (nada pula).
     <AnimatedHeight>
       <div ref={rootRef} className="flex flex-col">
@@ -293,7 +290,7 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
               </Empty>
             )}
 
-            {/* Dentro da mesma etapa, só os botões trocam (Começar → Pular / Terminei ou Play), com um fade curto. */}
+            {/* Dentro da mesma etapa, só os botões trocam (Começar → Próxima ou Play), com um fade curto. */}
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={actionsKey}
@@ -308,14 +305,16 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
             </AnimatePresence>
           </motion.div>
         </AnimatePresence>
+        {/* Rodapé do card: "Voltar ao início" (para o próximo participante), do tamanho do Próxima, flat. */}
+        <RestartButton className="mt-4" />
       </div>
     </AnimatedHeight>
   )
 }
 
-/** "Recomeçar" (para o próximo participante): pequeno, no canto do card, só depois que o teste começou (ou no modo
+/** "Voltar ao início" (para o próximo participante): do mesmo tamanho do Próxima, mas flat (ghost), no rodapé do card, só depois que o teste começou (ou no modo
  * livre); no fim, vira o botão principal no pé do card. */
-export function RestartButton({ className }: { className?: string }) {
+function RestartButton({ className }: { className?: string }) {
   const { taskIndex, taskStarted, freeMode } = useStore()
   const goHome = useGoHome()
   // No modo livre não aparece: o card já tem "Ir para as tarefas".
@@ -323,104 +322,25 @@ export function RestartButton({ className }: { className?: string }) {
   return (
     <Button
       variant="ghost"
-      size="xs"
-      className={cn('text-muted-foreground', className)}
+      className={cn('w-full font-normal text-muted-foreground', className)}
       onClick={() => {
         store.reset()
         goHome()
       }}
     >
-      <HugeiconsIcon icon={RefreshIcon} strokeWidth={2} data-icon="inline-start" />
-      Recomeçar
+      Voltar ao início
     </Button>
   )
 }
 
-/** Tempo do "carregando" antes de o botão virar a confirmação. */
-const ARMING_MS = 350
-
-/**
- * "Pular" e "Terminei" com confirmação no próprio botão: o tocado mostra um carregando curto, cresce (mantendo o lado e o
- * estilo de origem) e vira "Confirmar" / "Confirmar pular"; o outro encolhe num X (cancelar). Toques durante o carregando
- * não valem (um toque duplo não confirma sem querer). Esc cancela. Com "reduzir movimento": sem carregando nem animação.
- */
-function EndButtons() {
-  const reduce = useReducedMotion()
-  const [chosen, setChosen] = useState<TaskStatus | null>(null)
-  const [armed, setArmed] = useState(false)
-  useEffect(() => {
-    if (!chosen || armed) return
-    const t = window.setTimeout(() => setArmed(true), reduce ? 0 : ARMING_MS)
-    return () => window.clearTimeout(t)
-  }, [chosen, armed, reduce])
-  const cancel = () => {
-    setChosen(null)
-    setArmed(false)
-  }
-
-  const slot = (status: TaskStatus, label: string, confirmLabel: string, variant: 'outline' | 'default') => {
-    const isChosen = chosen === status
-    const isOther = chosen !== null && !isChosen
-    const text = isChosen ? (armed ? confirmLabel : null) : label
-    return (
-      // A largura anima pelo flex-grow (CSS): os dois começam iguais; o escolhido cresce e o outro fica com 40 (o X).
-      <div
-        className="min-w-0 basis-10 transition-[flex-grow] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none"
-        style={{ flexGrow: isOther ? 0 : 1 }}
-      >
-        {isOther ? (
-          <Button variant="outline" size="icon-lg" className="w-full" aria-label="Cancelar" onClick={cancel}>
-            <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
-          </Button>
-        ) : (
-          <Button
-            variant={variant}
-            className="w-full overflow-hidden"
-            aria-busy={isChosen && !armed}
-            onClick={() => (isChosen ? armed && store.endTask(status) : setChosen(status))}
-          >
-            {/* Troca do rótulo com um fade curto, sem mudar a altura do botão. */}
-            <AnimatePresence mode="popLayout" initial={false}>
-              <motion.span
-                key={text ?? 'loading'}
-                initial={reduce ? false : { opacity: 0, y: 4 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduce ? undefined : { opacity: 0, y: -4 }}
-                transition={{ duration: 0.15 }}
-                className="flex items-center gap-1.5"
-              >
-                {text === null ? (
-                  <HugeiconsIcon icon={Loading03Icon} strokeWidth={2} className="animate-spin" aria-label="Carregando" />
-                ) : (
-                  <>
-                    {isChosen && <HugeiconsIcon icon={Tick02Icon} strokeWidth={2} />}
-                    {text}
-                  </>
-                )}
-              </motion.span>
-            </AnimatePresence>
-          </Button>
-        )}
-      </div>
-    )
-  }
-
-  return (
-    <div className="flex gap-2" onKeyDown={(e) => e.key === 'Escape' && chosen && cancel()}>
-      {slot('pulada', 'Pular', 'Confirmar pular', 'outline')}
-      {slot('feita', 'Terminei', 'Confirmar', 'default')}
-    </div>
-  )
-}
-
-/** Animação de troca: tempo parado em cada ícone, no rosto (antes de recomeçar o loop) e da troca. */
+/** Animação de troca: tempo parado em cada ícone, no celular (antes de recomeçar o loop) e da troca. */
 const HOLD_MS = 900
 const FACE_HOLD_MS = 1800
 const SWAP_S = 0.35
 
 /**
- * Os ícones do teste no mesmo lugar, um virando o outro (apito, microfone, prancheta, bola e o rosto por último). Dá `rounds`
- * voltas (com uma pausa mais longa no rosto entre elas) e para: no rosto, ou, com `restOn="weight"`, troca uma última
+ * Os ícones do teste no mesmo lugar, um virando o outro (apito, microfone, prancheta, bola, WhatsApp e o celular por último). Dá `rounds`
+ * voltas (com uma pausa mais longa no celular entre elas) e para: no celular, ou, com `restOn="weight"`, troca uma última
  * vez para a bola. Com "reduzir movimento", mostra direto o ícone final.
  */
 function IconCycle({ rounds = 1, restOn = 'relieved', className }: { rounds?: number; restOn?: 'relieved' | 'weight'; className?: string }) {
@@ -455,10 +375,10 @@ function IconCycle({ rounds = 1, restOn = 'relieved', className }: { rounds?: nu
 }
 
 /** Fim do teste: ícone, "Obrigado!" e a linha neutra (agradecimento pela sessão, não por acerto). No card, os ícones
- * passando até o rosto; no celular, só a bola parada. */
+ * passando até o celular; na versão de celular, só a bola parada. */
 function Thanks({
   size = 'lg',
-  description = 'Clique em Recomeçar para o próximo teste.',
+  description = 'Clique em Voltar ao início para o próximo teste.',
 }: {
   size?: 'sm' | 'lg'
   description?: string
@@ -474,7 +394,7 @@ function Thanks({
         <EmptyDescription>{description}</EmptyDescription>
       </EmptyHeader>
     )
-  // No card: os ícones passando até o rosto e o agradecimento (o "Recomeçar" fica no pé do card, nos botões).
+  // No card: os ícones passando até o celular e o agradecimento (o "Voltar ao início" fica no pé do card, nos botões).
   return (
     <EmptyHeader>
       <EmptyMedia variant="icon" className="size-12 rounded-2xl">

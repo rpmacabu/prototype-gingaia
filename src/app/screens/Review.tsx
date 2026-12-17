@@ -8,12 +8,12 @@ import { Textarea } from '@/components/ui/textarea'
 import { showToast } from '../components/toast'
 import { PageHeader, SectionTitle, WebScreen } from '../components/web'
 import { useTextKeyboard } from '../system/keyboard'
-import { COACH, CRITERIA, GRADES, SEMESTER_TRAININGS, TEAM, THEO_DRAFT, THEO_NOTES, THEO_TALK, type CriterionId } from '../data'
+import { COACH, CRITERIA, GRADES, GRADE_GUIDE, SEMESTER_TRAININGS, TEAM, THEO_DRAFT, THEO_NOTES, THEO_PREVIOUS, THEO_TALK, type CriterionId } from '../data'
 import { REVIEW_LABEL, currentPersona, missingGrades, store, useStore } from '../store'
 
 /**
  * Avaliação do semestre do Theo A., no modelo do clube. O Ginga monta o texto de cada critério a partir dos registros
- * (e mostra de quais), o treinador edita se quiser e escolhe o conceito: a IA não dá nota. No fim, o roteiro para
+ * (e mostra de quais), o treinador edita se quiser e dá a nota de 1 a 10: a IA não dá nota. No fim, o roteiro para
  * conversar com a família e o envio para a coordenação. Depois de enviada, a página fica só de leitura.
  */
 export function ReviewScreen() {
@@ -42,7 +42,7 @@ export function ReviewScreen() {
           <>
             {missing.length > 0 && (
               <p className="text-center text-sm text-muted-foreground">
-                {missing.length === 1 ? 'Falta 1 conceito' : `Faltam ${missing.length} conceitos`} para enviar
+                {missing.length === 1 ? 'Falta dar 1 nota' : `Falta dar ${missing.length} notas`} para enviar
               </p>
             )}
             <Button size="lg" onClick={send} variant={missing.length ? 'secondary' : 'default'}>
@@ -56,8 +56,15 @@ export function ReviewScreen() {
 
       {editable ? (
         <p className="rounded-xl bg-muted p-3 text-sm text-muted-foreground">
-          Rascunho feito pelo Ginga a partir de {THEO_NOTES.length} registros seus em {SEMESTER_TRAININGS} treinos. Revise o texto e
-          escolha o conceito de cada critério: quem avalia é você.
+          Rascunho feito pelo Ginga a partir de {THEO_NOTES.length} registros seus em {SEMESTER_TRAININGS} treinos. Revise o texto e dê
+          uma nota de 1 a 10 em cada critério. O Ginga não dá nota: quem avalia é você.
+          <span className="mt-2 flex flex-col text-[13px]">
+            {GRADE_GUIDE.map((g) => (
+              <span key={g.range}>
+                {g.range}: {g.label}
+              </span>
+            ))}
+          </span>
         </p>
       ) : (
         <div className="flex items-start gap-2 rounded-xl border p-3 text-sm">
@@ -153,9 +160,12 @@ function Criterion({ id, label, editable, highlight }: { id: CriterionId; label:
       )}
 
       <div className="flex flex-col gap-2">
-        <span className="text-sm font-medium">{editable ? 'Seu conceito' : 'Conceito do treinador'}</span>
+        <div className="flex items-baseline justify-between gap-2">
+          <span className="text-sm font-medium">{editable ? 'Sua nota' : 'Nota do treinador'}</span>
+          <span className="text-[13px] text-muted-foreground">1º semestre: {THEO_PREVIOUS[id]}</span>
+        </div>
         {editable ? (
-          <div role="radiogroup" aria-label={`Conceito de ${label}`} className="grid grid-cols-3 gap-1.5">
+          <div role="radiogroup" aria-label={`Nota de ${label}`} className="grid grid-cols-5 gap-1.5">
             {GRADES.map((g) => {
               const on = s.grades[id] === g
               return (
@@ -164,10 +174,11 @@ function Criterion({ id, label, editable, highlight }: { id: CriterionId; label:
                   type="button"
                   role="radio"
                   aria-checked={on}
+                  data-grade={g}
                   onClick={() => store.setGrade(id, g)}
                   className={cn(
-                    'flex min-h-11 items-center justify-center rounded-xl border px-1 text-center text-[13px] leading-tight font-medium transition-colors',
-                    on ? 'border-foreground bg-foreground text-background' : 'active:bg-muted',
+                    'flex min-h-11 items-center justify-center rounded-xl border px-1 text-center text-[15px] leading-tight font-medium tabular-nums transition-colors',
+                    on ? 'border-primary bg-primary text-primary-foreground' : 'active:bg-muted',
                   )}
                 >
                   {g}
@@ -176,7 +187,7 @@ function Criterion({ id, label, editable, highlight }: { id: CriterionId; label:
             })}
           </div>
         ) : (
-          <span className="text-[15px]">{s.grades[id] ?? 'Ainda não escolhido'}</span>
+          <span className="text-[15px]">{s.grades[id] ? `${s.grades[id]} de 10` : 'Ainda sem nota'}</span>
         )}
       </div>
     </section>

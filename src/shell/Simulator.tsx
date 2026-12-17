@@ -16,7 +16,7 @@ import { useDemo, useDemoShortcut } from './autoplay/demo'
 import { DeviceFrame } from './DeviceFrame'
 import { OsIcon } from './OsIcon'
 import { useKeepAppFocus } from './keep-app-focus'
-import { RestartButton, TaskLock, TasksList, TasksTitle } from './TasksPanel'
+import { TaskLock, TasksList, TasksTitle } from './TasksPanel'
 
 const read = (key: string) => {
   try {
@@ -52,7 +52,7 @@ export function Simulator() {
   // Área onde o card pode ir: a tela menos 16 de respiro em volta (o mesmo dos outros elementos flutuantes).
   const boundsRef = useRef<HTMLDivElement>(null)
   // Card de tarefas arrastável: a posição (deslocamento a partir do canto de cima à esquerda) fica salva; ao mudar o
-  // tamanho da janela, volta para dentro se tiver ficado de fora. O "Recomeçar" não mexe nela.
+  // tamanho da janela, volta para dentro se tiver ficado de fora. O "Voltar ao início" não mexe nela.
   const dragControls = useDragControls()
   const cardRef = useRef<HTMLDivElement>(null)
   const [savedPos] = useState(() => {
@@ -166,8 +166,8 @@ export function Simulator() {
       </AnimatePresence>
 
       {/* Tarefas do teste, à esquerda, fechadas até a pessoa abrir. Dá para arrastar pelo puxador ao lado do
-          título (só ele começa o arraste, para não atrapalhar os botões), sem sair da tela. "Recomeçar" no canto
-          oposto, só depois que o teste começou. */}
+          título (só ele começa o arraste, para não atrapalhar os botões), sem sair da tela. "Voltar ao início" no
+          rodapé, só depois que o teste começou. */}
       <motion.div
         ref={cardRef}
         style={{ x: cardX, y: cardY }}
@@ -205,7 +205,7 @@ export function Simulator() {
           </AnimatePresence>
         </div>
         <Card className={panel}>
-          {/* Título e "Recomeçar" na mesma linha, centralizados; o -mr compensa o padding do botão ghost, para o texto
+          {/* Título e o X na mesma linha, centralizados; o -mr compensa o padding do botão ghost, para o texto
               encostar na mesma borda do conteúdo. */}
           <CardHeader className="flex items-center justify-between">
             <div className="flex items-center gap-1.5">
@@ -221,7 +221,6 @@ export function Simulator() {
               <CardTitle><TasksTitle /></CardTitle>
             </div>
             <div className="-my-1 -mr-2.5 flex items-center gap-1">
-              <RestartButton />
               <Button variant="ghost" size="icon-sm" aria-label="Fechar as tarefas" title="Fechar" className="text-muted-foreground" onClick={() => setTasksOpen(false)}>
                 <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} />
               </Button>

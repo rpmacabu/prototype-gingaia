@@ -96,7 +96,7 @@ export function TeamScreen({ tab }: { tab: 'atletas' | 'avaliacoes' }) {
           <div className="flex flex-col gap-2">
             <SectionTitle aside={`${approved} de ${ATHLETES.length} fechadas`}>Avaliações do semestre</SectionTitle>
             <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-              <div className="h-full rounded-full bg-foreground transition-[width]" style={{ width: `${(approved / ATHLETES.length) * 100}%` }} />
+              <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${(approved / ATHLETES.length) * 100}%` }} />
             </div>
             <p className="text-sm text-muted-foreground">Prazo da coordenação: sexta, 18/12. A família só recebe depois que a coordenação libera.</p>
           </div>

@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 
 /**
- * Modo automático ("Auto mode", para apresentar): depois do "Começar", o card troca Pular / Terminei por "Play", e o
+ * Modo automático ("Auto mode", para apresentar): depois do "Começar", o card troca Próxima por "Play", e o
  * celular faz a tarefa sozinho. Liga e desliga com Shift+D (fora de campos de texto) ou com ?demo=1 no endereço; fica
  * salvo no navegador. Fora dele, nada muda para quem participa do teste.
  */

@@ -54,7 +54,7 @@ export function CoordinationScreen() {
                 </span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                <div className="h-full rounded-full bg-foreground" style={{ width: `${(t.covered / t.athletes) * 100}%` }} />
+                <div className="h-full rounded-full bg-primary" style={{ width: `${(t.covered / t.athletes) * 100}%` }} />
               </div>
             </li>
           ))}

@@ -208,6 +208,29 @@ export async function tap(el: Element) {
   await sleep(140)
 }
 
+/** Segura o dedo no elemento por `ms` e solta (o microfone do WhatsApp: segurar grava, soltar envia). */
+export async function hold(el: Element, ms: number) {
+  await reveal(el)
+  const p = center(el)
+  await moveFinger(p)
+  finger.set({ down: true, taps: finger.get().taps + 1 })
+  fire(el, 'pointerdown', p)
+  fire(el, 'mousedown', p)
+  await sleep(ms)
+  fire(el, 'pointerup', p)
+  fire(el, 'mouseup', p)
+  finger.set({ down: false })
+  keepFinger()
+  await sleep(140)
+}
+
+/** Espera aparecer e segura. Não achou: lança, como o `tapEl`. */
+export async function holdEl(get: () => Element | null, ms: number, what: string, timeout = 3000) {
+  const el = await waitFor(get, timeout)
+  if (!el) throw new Error(`Não encontrei ${what}.`)
+  await hold(el, ms)
+}
+
 const isVisible = (el: Element) => {
   if (!(el instanceof HTMLElement)) return false
   const r = el.getBoundingClientRect()

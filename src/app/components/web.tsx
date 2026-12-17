@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Cancel01Icon, LockIcon, MoreVerticalIcon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, FootballIcon, LockIcon, MoreVerticalIcon } from '@hugeicons/core-free-icons'
 import { cn } from '@/lib/utils'
 import { StatusBar } from '../system/status-bar'
 
@@ -75,7 +75,13 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 export function PageHeader({ over, title, sub }: { over: string; title: string; sub?: ReactNode }) {
   return (
     <header className="flex flex-col gap-1">
-      <p className="text-sm text-muted-foreground">{over}</p>
+      {/* A marca do Ginga (bola amarela no verde) antes da linha de contexto. */}
+      <p className="flex items-center gap-2 text-sm text-muted-foreground">
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-highlight" aria-hidden>
+          <HugeiconsIcon icon={FootballIcon} strokeWidth={2} className="size-3.5" />
+        </span>
+        {over}
+      </p>
       <h1 className="font-heading text-2xl font-semibold tracking-tight">{title}</h1>
       {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
     </header>

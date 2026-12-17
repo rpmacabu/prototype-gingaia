@@ -1,5 +1,5 @@
 import type { TaskId } from '@/app/data'
-import { findCard, findText, pause, settle, sleep, tapEl, waitFor } from './person'
+import { findCard, findText, holdEl, pause, settle, sleep, tapEl, waitFor } from './person'
 
 /**
  * Roteiros do Play, um por tarefa: o caminho de quem acerta, no ritmo de uma pessoa. Os elementos são achados pelo
@@ -9,19 +9,18 @@ const text = (t: string) => () => findText(t)
 /** Espera o "digitando..." do Ginga passar e a resposta chegar. */
 const botAnswer = (t: string) => waitFor(() => findText(t), 5000)
 
-async function openLink(title: string) {
-  await tapEl(() => findCard([title, 'ginga.app'], 'button'), `o link ${title}`)
+/** Toca no botão de URL da mensagem do Ginga (ex.: "Abrir turma"). */
+async function openLink(label: string) {
+  await tapEl(text(label), `o botão ${label}`)
   await settle()
   await pause(700)
 }
 
 export const SCRIPTS: Record<TaskId, () => Promise<void>> = {
-  // Microfone → grava uns segundos → envia → escolhe o Theo zagueiro → Está certo.
+  // Segura o microfone uns segundos e solta (envia, como no WhatsApp) → escolhe o Theo zagueiro → Está certo.
   async registrar() {
     await pause(500)
-    await tapEl(text('Gravar áudio'), 'o microfone')
-    await sleep(3500)
-    await tapEl(text('Enviar áudio'), 'o botão de enviar o áudio')
+    await holdEl(text('Gravar áudio'), 4200, 'o microfone')
     await botAnswer('Theo A. · zagueiro')
     await pause(900)
     await tapEl(text('Theo A. · zagueiro'), 'o Theo A.')
@@ -33,27 +32,27 @@ export const SCRIPTS: Record<TaskId, () => Promise<void>> = {
   // Lê o lembrete e abre a turma, onde aparecem os atletas sem registro.
   async lembrete() {
     await pause(1800)
-    await openLink('Sub-11 · Serra Azul FC')
+    await openLink('Abrir turma')
     await pause(1500)
   },
   // Link das avaliações → Theo A. → conceito em cada critério → Enviar para a coordenação.
   async avaliar() {
     await pause(800)
-    await openLink('Avaliações do semestre')
+    await openLink('Abrir avaliações')
     await tapEl(() => findCard(['Theo A.', 'Zagueiro'], 'button'), 'a avaliação do Theo A.')
     await settle()
     await pause(900)
     for (const [criterion, grade] of [
-      ['passe', 'Adequado'],
-      ['decisao', 'Adequado'],
-      ['posicionamento', 'Destaque'],
-      ['coragem', 'Em desenvolvimento'],
-      ['atitude', 'Destaque'],
+      ['passe', '6'],
+      ['decisao', '6'],
+      ['posicionamento', '8'],
+      ['coragem', '4'],
+      ['atitude', '9'],
     ]) {
       await tapEl(() => {
         const box = document.querySelector(`.app-root [data-criterion="${criterion}"]`)
-        return box ? findText(grade, box) : null
-      }, `o conceito ${grade}`)
+        return box ? box.querySelector<HTMLElement>(`[data-grade="${grade}"]`) : null
+      }, `a nota ${grade}`)
       await pause(400)
     }
     await tapEl(text('Enviar para a coordenação'), 'o botão Enviar para a coordenação')
@@ -76,7 +75,7 @@ export const SCRIPTS: Record<TaskId, () => Promise<void>> = {
     await tapEl(text('Autorizo'), 'o Autorizo')
     await botAnswer('Como foi o semestre do Theo')
     await pause(1200)
-    await openLink('Como foi o semestre do Theo')
+    await openLink('Ver avaliação')
     await pause(1500)
   },
 }

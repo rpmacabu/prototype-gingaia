@@ -40,6 +40,8 @@
     --color-destructive: var(--destructive);
     --color-accent-foreground: var(--accent-foreground);
     --color-accent: var(--accent);
+    --color-highlight: var(--highlight);
+    --color-highlight-foreground: var(--highlight-foreground);
     --color-muted-foreground: var(--muted-foreground);
     --color-muted: var(--muted);
     --color-secondary-foreground: var(--secondary-foreground);
@@ -128,6 +130,31 @@
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+}
+
+/*
+ * Paleta da marca, só dentro do celular (telas do Ginga): o verde do campo e o amarelo do material do pitch
+ * (futfiap.vercel.app), com tinta verde-escura no texto e fundos levemente esverdeados. Verde = ação principal;
+ * amarelo = destaque (marca). O card de tarefas, os controles e a moldura em volta continuam neutros.
+ */
+.app-root {
+    --foreground: #10231C;
+    --card-foreground: #10231C;
+    --popover-foreground: #10231C;
+    --primary: #1E6B45;
+    --primary-foreground: #FFFFFF;
+    --secondary: #EEF1EA;
+    --secondary-foreground: #10231C;
+    --muted: #EEF1EA;
+    --muted-foreground: #5B6B61;
+    --accent: #E6ECE3;
+    --accent-foreground: #10231C;
+    --border: #DCE2D8;
+    --input: #D3DACF;
+    --ring: #1E6B45;
+    --highlight: #F2C230;
+    --highlight-foreground: #10231C;
+    color: var(--foreground);
 }
 
 @layer base {

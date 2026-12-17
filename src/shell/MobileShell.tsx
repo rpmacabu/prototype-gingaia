@@ -4,7 +4,7 @@ import { useStore } from '@/app/store'
 import { DeviceProvider } from '@/core/device'
 import { AppViewport } from '@/app/AppViewport'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
-import { RestartButton, TaskLock, TasksList, TasksTitle } from './TasksPanel'
+import { TaskLock, TasksList, TasksTitle } from './TasksPanel'
 import { setFavicon } from './favicon'
 
 /** Quanto tempo a dica "toque com dois dedos" fica na tela depois do Começar. */
@@ -16,7 +16,7 @@ const HINT_MS = 3500
  * - fora de uma tarefa (antes do "Começar", entre uma e outra, no fim), ele fica aberto e não fecha, sobre o app
  *   desfocado: é só ler e tocar em Começar;
  * - durante a tarefa, ele some (nada na tela além do app, como no espelhamento do Figma) e volta com um toque de dois
- *   dedos, com o texto da tarefa, Pular e Terminei. Ao começar cada tarefa, uma dica curta lembra o gesto.
+ *   dedos, com o texto da tarefa e Próxima. Ao começar cada tarefa, uma dica curta lembra o gesto.
  */
 export function MobileShell() {
   // Sem painel aqui: o favicon segue o tema escolhido no desktop (escuro por padrão).
@@ -96,7 +96,6 @@ export function MobileShell() {
           <DrawerContent>
             <DrawerHeader className="flex-row items-center justify-between text-left">
               <DrawerTitle className="text-lg"><TasksTitle /></DrawerTitle>
-              <RestartButton className="-mr-2" />
             </DrawerHeader>
             <div className="overflow-y-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <TasksList onStart={() => setExpanded(false)} />

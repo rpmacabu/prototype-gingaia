@@ -31,8 +31,11 @@ export type Msg = {
   /** Botões de resposta. Depois de tocar um, os outros somem e o escolhido fica marcado. */
   choices?: { id: string; label: string }[]
   picked?: string
-  /** Cartão de link (abre uma página do Ginga, sem instalar nada). */
-  link?: { title: string; sub: string; path: string }
+  /**
+   * Botão de link (mensagem interativa com botão de URL da API do WhatsApp): abre uma página do Ginga, sem instalar
+   * nada. `label` é o texto do botão (até 20 caracteres); `sub` vira o rodapé da mensagem.
+   */
+  link?: { title: string; sub: string; path: string; label: string }
 }
 
 type State = {
@@ -79,7 +82,7 @@ const coachHistory = (): Msg[] => [
     from: 'bot',
     time: '19:02',
     text: 'Guardei 4 registros: Theo A., Miguel, Enzo e Davi. O áudio foi apagado, ficou só o texto.',
-    link: { title: 'Sub-11 · Serra Azul FC', sub: 'Turma e fichas dos atletas', path: '/turma' },
+    link: { title: 'Sub-11 · Serra Azul FC', sub: 'Turma e fichas dos atletas', path: '/turma', label: 'Abrir turma' },
   }),
 ]
 
@@ -92,7 +95,7 @@ const reminder = (): Msg =>
       { title: 'Treino do Sub-11 hoje, 17h30', text: 'Do último treino: Davi (passe de primeira) e Theo A. (dividida pelo alto).' },
       { title: 'Sem nenhum registro há mais de 3 semanas', text: 'Heitor (27 dias), Samuel (24 dias) e Benício (22 dias).' },
     ],
-    link: { title: 'Sub-11 · Serra Azul FC', sub: 'Turma e fichas dos atletas', path: '/turma' },
+    link: { title: 'Sub-11 · Serra Azul FC', sub: 'Turma e fichas dos atletas', path: '/turma', label: 'Abrir turma' },
   })
 
 const reviewCall = (): Msg =>
@@ -100,10 +103,11 @@ const reviewCall = (): Msg =>
     from: 'bot',
     day: 'Hoje',
     time: '10:15',
-    text: 'Fim de semestre! Os rascunhos das avaliações do Sub-11 estão prontos, no modelo do clube, montados a partir dos seus registros. A coordenação pediu até sexta, 18/12. O conceito de cada critério é você quem dá.',
-    link: { title: 'Avaliações do semestre', sub: 'Sub-11 · 16 atletas', path: '/turma/avaliacoes' },
+    text: 'Fim de semestre! Os rascunhos das avaliações do Sub-11 estão prontos, no modelo do clube, montados a partir dos seus registros. A coordenação pediu até sexta, 18/12. A nota de cada critério é você quem dá.',
+    link: { title: 'Avaliações do semestre', sub: 'Sub-11 · 16 atletas', path: '/turma/avaliacoes', label: 'Abrir avaliações' },
   })
 
+// Primeira mensagem do clube para a família: modelo aprovado (template) do WhatsApp, com botões de resposta de até 25 caracteres.
 const consentAsk = (): Msg =>
   m({
     from: 'bot',
@@ -122,11 +126,11 @@ const baseConsent = (): Record<string, boolean> => Object.fromEntries(ATHLETES.m
 
 /** Conceitos que o treinador deu ao Theo A. (estado de partida da tarefa 4 em diante). */
 const THEO_GRADES: Record<CriterionId, Grade> = {
-  passe: 'Adequado',
-  decisao: 'Adequado',
-  posicionamento: 'Destaque',
-  coragem: 'Em desenvolvimento',
-  atitude: 'Destaque',
+  passe: 6,
+  decisao: 6,
+  posicionamento: 8,
+  coragem: 4,
+  atitude: 9,
 }
 
 const initial = (run = 0): State => ({
@@ -162,7 +166,7 @@ const subscribe = (l: () => void) => {
 
 export const useStore = () => useSyncExternalStore(subscribe, () => state)
 
-/** Respostas do Ginga chegam depois do "digitando...". O `run` impede que uma resposta de antes do Recomeçar apareça. */
+/** Respostas do Ginga chegam depois do "digitando...". O `run` impede que uma resposta de antes do Voltar ao início apareça. */
 let timers: number[] = []
 function botSays(chat: 'coach' | 'family', msgs: Omit<Msg, 'id'>[], after = 1400) {
   const run = state.run
@@ -193,7 +197,7 @@ const savedMsg = (): Omit<Msg, 'id'> => ({
   from: 'bot',
   time: now(),
   text: 'Pronto! Guardei 3 registros, um na ficha de cada atleta. O áudio foi apagado, ficou só o texto.',
-  link: { title: 'Sub-11 · Serra Azul FC', sub: 'Turma e fichas dos atletas', path: '/turma' },
+  link: { title: 'Sub-11 · Serra Azul FC', sub: 'Turma e fichas dos atletas', path: '/turma', label: 'Abrir turma' },
 })
 
 export const store = {
@@ -284,7 +288,7 @@ export const store = {
           from: 'bot',
           time: '11:42',
           text: 'Tudo bem, Paula. Nada sobre o Theo será guardado no Ginga, e o treinador conversa com você sobre o semestre do jeito de sempre. Se mudar de ideia, é só responder aqui.',
-          choices: [{ id: 'autorizo', label: 'Mudei de ideia, autorizo' }],
+          choices: [{ id: 'autorizo', label: 'Quero autorizar' }],
         },
       ])
     } else if (choice === 'autorizo') {
@@ -298,7 +302,7 @@ export const store = {
               from: 'bot',
               time: '11:42',
               text: 'A avaliação do semestre do Theo já foi revisada pelo treinador Marcos e pela coordenação.',
-              link: { title: 'Como foi o semestre do Theo', sub: 'Sub-11 · 2º semestre de 2026', path: '/devolutiva/theo-a' },
+              link: { title: 'Como foi o semestre do Theo', sub: 'Sub-11 · 2º semestre de 2026', path: '/devolutiva/theo-a', label: 'Ver avaliação' },
             }
           : { from: 'bot', time: '11:42', text: 'Assim que a coordenação liberar a avaliação do semestre do Theo, ela chega aqui.' },
       ])
@@ -341,7 +345,7 @@ export const store = {
             from: 'bot',
             time: '11:50',
             text: 'A avaliação do semestre do Theo chegou! Ela foi revisada pelo treinador Marcos e pela coordenação.',
-            link: { title: 'Como foi o semestre do Theo', sub: 'Sub-11 · 2º semestre de 2026', path: '/devolutiva/theo-a' },
+            link: { title: 'Como foi o semestre do Theo', sub: 'Sub-11 · 2º semestre de 2026', path: '/devolutiva/theo-a', label: 'Ver avaliação' },
           }),
         ],
       })

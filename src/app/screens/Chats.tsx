@@ -4,11 +4,13 @@ import { store, useStore } from '../store'
 
 /** WhatsApp do treinador com o Ginga: onde ele manda o áudio depois do treino e recebe os lembretes e links. */
 export function CoachChatScreen() {
-  const { coachChat, typing } = useStore()
+  const { coachChat, typing, run } = useStore()
   return (
+    // `run` muda no "Voltar ao início": a barra de mensagem volta vazia, sem gravação pela metade.
     <ChatScreen
+      key={run}
       title={`Ginga IA · ${CLUB}`}
-      subtitle="conta comercial"
+      subtitle="Conta comercial"
       messages={coachChat}
       typing={typing === 'coach'}
       onPick={(msg, c) => store.pick('coach', msg, c)}
@@ -23,7 +25,7 @@ export function FamilyChatScreen() {
   return (
     <ChatScreen
       title={CLUB}
-      subtitle="conta comercial · Ginga IA"
+      subtitle="Conta comercial"
       messages={familyChat}
       typing={typing === 'family'}
       onPick={(msg, c) => store.pick('family', msg, c)}
