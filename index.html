@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <!-- viewport-fit=cover: no celular o app vai até as bordas e respeita a área segura (notch, barra de gestos). -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <!-- Protótipo de teste: fora dos buscadores e do treino/uso por IA. O GitHub Pages não deixa pôr robots.txt na raiz
+         do domínio nem mandar cabeçalhos, então o pedido vai aqui. Os robôs sérios respeitam; não é um bloqueio. -->
+    <meta name="robots" content="noindex, nofollow, noarchive, nosnippet, noimageindex, noai, noimageai" />
+    <!-- Favicon do painel escuro (o padrão); o app troca pelo do claro quando o tema muda (src/shell/favicon.ts).
+         %BASE_URL%: funciona no dev e no GitHub Pages. -->
+    <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon-dark.svg" />
+    <title>Ginga IA · protótipo</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

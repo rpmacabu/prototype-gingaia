@@ -1,0 +1,104 @@
+/*
+ * Cores da interface do SISTEMA simulada (status bar, teclado, alertas de permissão).
+ * Não são tokens da App UI e não vão para o Flutter: lá quem desenha isso é o iOS/Android.
+ * Valores do iOS vêm dos componentes ios-* do Figma do app.
+ */
+:root {
+  --ios-label: #000000;
+  --ios-label-inverse: #ffffff;
+  --ios-bars-label: #09090b;
+  --ios-fill-subtle: rgba(120, 120, 128, 0.16);
+  --ios-alert-glass: rgba(245, 245, 245, 0.62);
+  --ios-alert-dim: rgba(0, 0, 0, 0.45);
+  /* systemRed do iOS (botão destrutivo do alerta, app-logout) */
+  --ios-red: #ff383c;
+  /*
+   * Bolinha de câmera em uso, dentro da Dynamic Island: systemGreen da versão escura (a ilha é sempre preta), #30D158.
+   * A clara é #34C759. Fonte: tabela "System colors" da HIG da Apple (conferida em 24/11/2026).
+   */
+  --ios-camera-indicator: #30d158;
+  /* Chip de privacidade do Android 12+ (câmera em uso): verde do sistema com o ícone branco. */
+  --android-privacy-chip: #1e8e3e;
+  --android-privacy-chip-icon: #ffffff;
+  /*
+   * Teclado do iOS 26/27: vidro (Liquid Glass) por cima da tela, teclas brancas quase opacas e sem sombra.
+   * Conferido com o kit iOS and iPadOS 27 da Apple (17/11/2026): sobre tela branca o fundo dá ~#DCDFE3, as teclas
+   * ~#FDFEFF e o texto/ícones são Labels/Primary (#000). Antes o texto era #595959 e o fundo mais claro (ficava apagado).
+   */
+  --ios-keyboard-bg: rgba(213, 216, 221, 0.8);
+  /*
+   * Barra de navegação entre campos (↑ ↓ ✓), kit iOS 27, `Accessory Bar - iPhone/Web Form` (Light; conferido em
+   * 30/11/2026). É uma cápsula de vidro solta por cima da tela do app, não do teclado: o fill do kit (branco 25% sobre
+   * preto 25%, mais #444 60% em plus-lighter e #F8F8F8 20% em luminosity) dá ~#F8F8F8 sobre tela branca, então ela é
+   * mais clara que o teclado no próprio kit. A sombra é a do kit: laterais cinza, contorno de 0,5 e uma sombra bem leve
+   * embaixo (antes usava o vidro dos alertas, com sombra de 32px, que a destacava demais).
+   */
+  --ios-accessory-glass: rgba(248, 248, 248, 0.72);
+  --ios-accessory-shadow: 1.25px 0 0 -0.75px #d0d0d0, -1.25px 0 0 -0.75px #d0d0d0, 0 0 0 0.5px #e8e8e8, 0 8px 15px rgba(0, 0, 0, 0.02);
+  --ios-keyboard-key: rgba(255, 255, 255, 0.95);
+  --ios-keyboard-glyph: #000000;
+  --ios-keyboard-muted: #8a8a8e;
+  /* Teclas de função do teclado de letras (shift, apagar, 123, retorno). */
+  --ios-keyboard-special: #b3b9c4;
+  /* Azul do sistema (tecla de retorno do teclado de letras, barra ‹ › / OK). App UI: ios/tint. */
+  --ios-tint: #0088ff;
+  /* Fundo da ilha do Face ID. O anel e o check vêm prontos da animação Lottie (system/face-id.lottie.json). */
+  --ios-faceid-bezel: #000000;
+
+  /*
+   * Tela inicial do Android (estilo Pixel, sem referência no Material 3 Design Kit): papel de parede claro e os ícones
+   * temáticos (Material You) num tom do papel de parede.
+   */
+  --android-home-wallpaper: linear-gradient(170deg, #e8ecff 0%, #f3e9f7 45%, #fde9df 100%);
+  --android-home-label: #1b1b21;
+  --android-home-icon: #dde1f9;
+  --android-home-icon-glyph: #2b3152;
+  --android-home-search: rgba(255, 255, 255, 0.72);
+  --android-scrim: rgba(0, 0, 0, 0.32);
+  --android-dialog-bg: #f3f0f4;
+  --android-dialog-text: #1c1b1f;
+  --android-dialog-muted: #49454f;
+  --android-dialog-accent: #3c5aa6;
+  /* error do Material 3: botão destrutivo do diálogo (ex.: Excluir, Sair) */
+  --android-dialog-error: #b3261e;
+  /* Teclado do Android: componente Keyboard do Material 3 Design Kit (cores M3 light). */
+  --android-keyboard-bg: #fef7ff; /* surface */
+  --android-keyboard-key: #f7f2fa; /* surface-container-low: letras e números */
+  --android-keyboard-special: #e6e0e9; /* surface-container-highest: shift, apagar, pontuação */
+  --android-keyboard-label: #1d1b20; /* on-surface */
+  --android-keyboard-muted: #49454f; /* on-surface-variant */
+  --android-keyboard-hint: #79747e; /* outline: letras embaixo dos números */
+  --android-keyboard-divider: #cac4d0; /* outline-variant */
+  --android-keyboard-mode: #e8def8; /* secondary-container: ?123 */
+  --android-keyboard-mode-text: #4a4459;
+  --android-keyboard-delete: #ffd8e4; /* tertiary-container: apagar do numérico */
+  --android-keyboard-back-chip: #eaddff; /* primary-container: ‹ da barra de cima */
+  /* Tecla de ação (enter / avançar / concluir): inverse-primary. */
+  --android-keyboard-action: #d0bcff;
+  --android-keyboard-action-text: #4f378a;
+  /* Sugestão do código (preenchimento automático) na barra de cima. */
+  --android-keyboard-chip: #e8def8;
+  --android-keyboard-chip-text: #4a4459;
+  --android-bars-label: #1d1b20;
+  /* WhatsApp (notificação com o código no Android). */
+  --whatsapp-green: #25d366;
+  --whatsapp-green-dark: #008069;
+
+  --font-ios: -apple-system, 'SF Pro Text', 'SF Pro', system-ui, sans-serif;
+  --font-android: 'Roboto', 'Google Sans', system-ui, sans-serif;
+}
+
+/*
+ * Vidro do iOS 26 (Liquid Glass), simulado: fundo translúcido com desfoque e saturação do que está atrás,
+ * borda de luz por dentro (mais forte em cima) e sombra suave. A cor do fundo vem de quem usa
+ * (`background`); aqui só o efeito. Usado no teclado, nos alertas e na notificação.
+ */
+.ios-glass {
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.85),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),
+    0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    0 8px 32px rgba(0, 0, 0, 0.14);
+}
