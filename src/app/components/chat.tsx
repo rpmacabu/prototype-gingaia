@@ -5,7 +5,6 @@ import { HugeiconsIcon } from '@hugeicons/react'
 import {
   ArrowLeft01Icon,
   ArrowDown01Icon,
-  ArrowUp01Icon,
   Call02Icon,
   Camera01Icon,
   Delete02Icon,
@@ -36,23 +35,13 @@ const WA = {
   meta: '#667781',
   read: '#53BDEB',
   green: '#25D366',
-  action: '#008069',
+  action: '#1DAA61',
   red: '#F15C6D',
   icon: '#3B4A54',
 }
 
-/** Desenhos bem claros no fundo, como o papel de parede padrão do WhatsApp (bola, apito, estrela, coração). */
-const DOODLES = `url("data:image/svg+xml,${encodeURIComponent(
-  `<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160' fill='none' stroke='#8a7f6c' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round' opacity='0.16'>
-    <circle cx='24' cy='26' r='10'/><path d='M24 18l5 4-2 6h-6l-2-6z'/>
-    <path d='M104 20h14a6 6 0 1 1-6 8l-8-2z'/><circle cx='121' cy='26' r='1.5'/>
-    <path d='M64 70l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/>
-    <path d='M132 92c-4-6-14-3-12 4 1 4 12 11 12 11s11-7 12-11c2-7-8-10-12-4z'/>
-    <path d='M20 110h22v16H20zM31 110v16'/>
-    <circle cx='96' cy='138' r='8'/><path d='M90 138h12M96 132v12'/>
-    <path d='M56 140l6-10 6 10M150 60v12M144 66h12'/>
-  </svg>`,
-)}")`
+/** Papel de parede do WhatsApp no iPhone (bege com os desenhos claros), em public/whatsapp. */
+const WALLPAPER = `url("${import.meta.env.BASE_URL}whatsapp/fundo-bege.webp")`
 
 /**
  * Conversa de WhatsApp com o Ginga (conta comercial do clube), com as cores e a interação do WhatsApp no iPhone:
@@ -84,7 +73,7 @@ export function ChatScreen({
   return (
     <div
       className="absolute inset-0 flex flex-col overflow-hidden"
-      style={{ backgroundColor: WA.wallpaper, backgroundImage: DOODLES, color: WA.text }}
+      style={{ backgroundColor: WA.wallpaper, backgroundImage: WALLPAPER, backgroundSize: 'cover', backgroundPosition: 'center', color: WA.text }}
     >
       <StatusBar />
       {/* Cabeçalho do WhatsApp atual no iPhone: voltar num círculo, avatar, nome e "Conta comercial", ligação numa pílula. */}
@@ -140,13 +129,30 @@ function ReadTicks() {
 
 const SHADOW = 'shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]'
 
-/** Botão de mensagem de empresa (URL ou resposta rápida): pílula branca embaixo da bolha, texto verde no meio. */
+/** Seta de responder dos botões de resposta rápida, só no traço, como a do WhatsApp. */
+function ReplyGlyph() {
+  return (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden>
+      <path
+        d="M9.5 5 3 11.25l6.5 6.25v-3.9c5 0 8.6 1.5 11.5 5.4-.9-5.5-4.4-10.1-11.5-11V5z"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+/**
+ * Botão de mensagem de empresa (URL ou resposta rápida), como no WhatsApp do iPhone: faz parte da bolha, separado do
+ * texto e dos outros botões por uma linha fina, com ícone e texto verde no meio, sem negrito.
+ */
 function BubbleButton({ children, onClick }: { children: ReactNode; onClick: () => void }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={cn('flex h-10 w-full items-center justify-center gap-1.5 rounded-2xl bg-white px-4 text-[15px] font-semibold active:bg-[#F0F0F0]', SHADOW)}
+      className="flex h-11 w-full items-center justify-center gap-2 border-t border-black/10 px-4 text-[16px] active:bg-black/5"
       style={{ color: WA.action }}
     >
       {children}
@@ -157,7 +163,7 @@ function BubbleButton({ children, onClick }: { children: ReactNode; onClick: () 
 /**
  * Uma mensagem. Do Ginga, só o que a API do WhatsApp para empresas permite: texto; mensagem com botão de URL
  * (cabeçalho, texto, rodapé e um botão que abre a página no navegador); e botões de resposta rápida (até 3). Os botões
- * ficam embaixo da bolha, um por linha, e os de resposta somem depois da escolha (a resposta aparece como mensagem da
+ * ficam dentro da bolha, embaixo do texto, um por linha, e os de resposta somem depois da escolha (a resposta aparece como mensagem da
  * pessoa). Antes da primeira mensagem, o aviso amarelo que o WhatsApp mostra nas conversas com empresas que usam a
  * API da Meta (Cloud API).
  */
@@ -185,41 +191,44 @@ function Bubble({ msg, first, onPick }: { msg: Msg; first: boolean; onPick: (cho
         className={cn('flex max-w-[85%] flex-col gap-1.5', mine ? 'self-end items-end' : 'self-start', (msg.link || choices) && 'w-[85%]')}
       >
         <div
-          className={cn('flex flex-col gap-1.5 self-stretch rounded-2xl px-3 pt-2 pb-1.5 text-[16px] leading-snug', SHADOW, mine && 'self-end')}
+          className={cn('flex flex-col self-stretch overflow-hidden rounded-2xl', SHADOW, mine && 'self-end')}
           style={{ backgroundColor: mine ? WA.out : WA.in }}
         >
-          {msg.link && <p className="font-semibold">{msg.link.title}</p>}
-          {msg.audio !== undefined && <AudioLine seconds={msg.audio} src={msg.audioSrc} />}
-          {msg.text && <p className="whitespace-pre-line">{msg.text}</p>}
-          {msg.items && (
-            <ul className="flex list-disc flex-col gap-1 pl-5">
-              {msg.items.map((it) => (
-                <li key={it.title}>
-                  <span className="font-semibold">{it.title}</span>: {it.text}
-                </li>
-              ))}
-            </ul>
-          )}
-          <span className="-mt-0.5 flex items-end justify-between gap-3 text-[11px]" style={{ color: WA.meta }}>
-            {/* Rodapé da mensagem com botão de URL (até 60 caracteres). */}
-            <span className="text-[13px]">{msg.link ? msg.link.sub : ''}</span>
-            <span className="flex shrink-0 items-center gap-1">
-              {msg.time}
-              {mine && (msg.audio !== undefined && !msg.transcribed ? <Clock /> : <ReadTicks />)}
+          <div className="flex flex-col gap-1.5 px-3 pt-2 pb-1.5 text-[16px] leading-snug">
+            {msg.link && <p className="font-semibold">{msg.link.title}</p>}
+            {msg.audio !== undefined && <AudioLine seconds={msg.audio} src={msg.audioSrc} />}
+            {msg.text && <p className="whitespace-pre-line">{msg.text}</p>}
+            {msg.items && (
+              <ul className="flex list-disc flex-col gap-1 pl-5">
+                {msg.items.map((it) => (
+                  <li key={it.title}>
+                    <span className="font-semibold">{it.title}</span>: {it.text}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <span className="-mt-0.5 flex items-end justify-between gap-3 text-[11px]" style={{ color: WA.meta }}>
+              {/* Rodapé da mensagem com botão de URL (até 60 caracteres). */}
+              <span className="text-[13px]">{msg.link ? msg.link.sub : ''}</span>
+              <span className="flex shrink-0 items-center gap-1">
+                {msg.time}
+                {mine && (msg.audio !== undefined && !msg.transcribed ? <Clock /> : <ReadTicks />)}
+              </span>
             </span>
-          </span>
+          </div>
+          {msg.link && (
+            <BubbleButton onClick={() => navigate(msg.link!.path)}>
+              <HugeiconsIcon icon={LinkSquare02Icon} strokeWidth={1.8} className="size-5" />
+              {msg.link.label}
+            </BubbleButton>
+          )}
+          {choices?.map((c) => (
+            <BubbleButton key={c.id} onClick={() => onPick(c.id)}>
+              <ReplyGlyph />
+              {c.label}
+            </BubbleButton>
+          ))}
         </div>
-        {msg.link && (
-          <BubbleButton onClick={() => navigate(msg.link!.path)}>
-            <HugeiconsIcon icon={LinkSquare02Icon} strokeWidth={2} className="size-[18px]" />
-            {msg.link.label}
-          </BubbleButton>
-        )}
-        {choices?.map((c) => (
-          <BubbleButton key={c.id} onClick={() => onPick(c.id)}>
-            {c.label}
-          </BubbleButton>
-        ))}
       </motion.div>
     </>
   )
@@ -371,28 +380,18 @@ function SendGlyph() {
   )
 }
 
-/** Segurar menos que isso é um toque: o WhatsApp não grava e mostra a dica. */
-const TAP_MS = 450
-/** Arrastar o dedo para a esquerda cancela; para cima, trava a gravação (mãos livres). */
-const CANCEL_PX = 110
-const LOCK_PX = 70
-
-type Rec = { mode: 'hold' | 'locked'; seconds: number; paused: boolean; dx: number; dy: number }
+type Rec = { seconds: number; paused: boolean }
 
 /**
  * Barra de mensagem do WhatsApp. Vazia: "+", campo com figurinha, câmera e microfone. Com texto: o botão verde de
- * enviar. Microfone, como no app: segurar grava e soltar envia; arrastar para a esquerda cancela; arrastar para cima
- * trava. Um toque (como no WhatsApp atual) já começa a gravar no modo mãos livres: lixeira, pausa e enviar. Sem `onSend`
- * (WhatsApp da família), a barra aparece mas não faz nada. Sobe junto com o teclado simulado (--kb).
+ * enviar. Microfone, como no WhatsApp atual: um toque abre a barra de gravação (tempo, onda, lixeira, pausa e enviar).
+ * Sem segurar nem arrastar (o gesto de travar atrapalhava no teste). Sem `onSend` (WhatsApp da família), a barra
+ * aparece mas não faz nada. Sobe junto com o teclado simulado (--kb).
  */
 function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: string }) => void }) {
   const [text, setText] = useState('')
   const [rec, setRec] = useState<Rec | null>(null)
   const keys = useTextKeyboard()
-  const recRef = useRef<Rec | null>(null)
-  useEffect(() => {
-    recRef.current = rec
-  }, [rec])
 
   // Cronômetro: anda de segundo em segundo enquanto grava (parado na pausa).
   const recording = rec !== null && !rec.paused
@@ -401,7 +400,6 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
     const t = window.setInterval(() => setRec((r) => (r ? { ...r, seconds: r.seconds + 1 } : r)), 1000)
     return () => window.clearInterval(t)
   }, [recording])
-
 
   const sendAudio = (seconds: number) => {
     onSend?.({ audio: Math.max(seconds, 4) })
@@ -415,54 +413,19 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
     setText('')
   }
 
-  /** Dedo no microfone: começa a gravar e acompanha o arraste até soltar. */
-  const startHold = (e: React.PointerEvent) => {
-    if (!onSend || e.button > 0) return
-    e.preventDefault()
+  /** Toque no microfone: fecha o teclado e começa a gravar. */
+  const startRec = () => {
+    if (!onSend || rec) return
     keys.release()
     ;(document.activeElement as HTMLElement | null)?.blur?.()
-    const x0 = e.clientX
-    const y0 = e.clientY
-    const t0 = performance.now()
-    setRec({ mode: 'hold', seconds: 0, paused: false, dx: 0, dy: 0 })
-
-    const move = (ev: PointerEvent) => {
-      const r = recRef.current
-      if (!r || r.mode !== 'hold') return
-      const dx = Math.min(0, ev.clientX - x0)
-      const dy = Math.min(0, ev.clientY - y0)
-      if (dx < -CANCEL_PX) {
-        finish()
-        setRec(null)
-      } else if (dy < -LOCK_PX) {
-        finish()
-        setRec({ ...r, mode: 'locked', dx: 0, dy: 0 })
-      } else setRec({ ...r, dx, dy })
-    }
-    const up = () => {
-      const r = recRef.current
-      finish()
-      if (!r || r.mode !== 'hold') return
-      // Toque rápido: como no WhatsApp atual, já grava (mãos livres, com lixeira, pausa e enviar). Segurar e soltar envia.
-      if (performance.now() - t0 < TAP_MS) setRec({ ...r, mode: 'locked', dx: 0, dy: 0 })
-      else sendAudio(r.seconds)
-    }
-    const finish = () => {
-      window.removeEventListener('pointermove', move)
-      window.removeEventListener('pointerup', up)
-      window.removeEventListener('pointercancel', up)
-    }
-    window.addEventListener('pointermove', move)
-    window.addEventListener('pointerup', up)
-    window.addEventListener('pointercancel', up)
+    setRec({ seconds: 0, paused: false })
   }
 
   const iconBtn = 'flex size-10 shrink-0 items-center justify-center'
   let body: ReactNode
-  let mic: ReactNode = null
 
-  if (rec?.mode === 'locked') {
-    // Travada (mãos livres): tempo e onda em cima; lixeira, pausa e enviar embaixo.
+  if (rec) {
+    // Gravando: tempo e onda em cima; lixeira, pausa e enviar embaixo.
     body = (
       <div className="flex w-full flex-col gap-2 px-1">
         {/* Tempo à esquerda e a onda nascendo da direita, com pontinhos antes dela, como no WhatsApp atual. */}
@@ -499,61 +462,7 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
       </div>
     )
   } else {
-    // O microfone fica sempre no mesmo lugar (o mesmo elemento), para o dedo que segura não perder o toque.
-    const hold = rec?.mode === 'hold' ? rec : null
-    const fade = hold ? Math.max(0, 1 + hold.dx / CANCEL_PX) : 1
-    mic = text.trim() ? null : (
-      <button
-        key="mic"
-        type="button"
-        aria-label="Gravar áudio"
-        onPointerDown={startHold}
-        onContextMenu={(e) => e.preventDefault()}
-        className={cn(iconBtn, 'relative touch-none select-none [-webkit-touch-callout:none]')}
-      >
-        {hold ? (
-          <>
-            {/* Cadeado em cima do dedo: arrastar até ele trava a gravação. */}
-            <span
-              className="absolute bottom-14 flex w-9 flex-col items-center gap-1 rounded-full bg-white py-2 shadow-md"
-              style={{ transform: `translateY(${Math.max(hold.dy, -LOCK_PX) * 0.5}px)` }}
-              aria-hidden
-            >
-              <HugeiconsIcon icon={LockIcon} strokeWidth={2} className="size-4" style={{ color: WA.meta }} />
-              <HugeiconsIcon icon={ArrowUp01Icon} strokeWidth={2.2} className="size-3.5" style={{ color: WA.meta }} />
-            </span>
-            <span
-              className="absolute flex size-16 items-center justify-center rounded-full text-white shadow-lg"
-              style={{ backgroundColor: WA.green, transform: `translate(${hold.dx}px, ${hold.dy}px)` }}
-              aria-hidden
-            >
-              <HugeiconsIcon icon={Mic01Icon} strokeWidth={2} className="size-7" />
-            </span>
-          </>
-        ) : (
-          <span className="flex size-10 items-center justify-center rounded-full text-white" style={{ backgroundColor: WA.green }}>
-            <HugeiconsIcon icon={Mic01Icon} strokeWidth={2} className="size-5" />
-          </span>
-        )}
-      </button>
-    )
-    body = hold ? (
-      // Segurando: microfone vermelho piscando, tempo e "deslize para cancelar".
-      <>
-        <div key="hold" className="flex h-10 flex-1 items-center gap-2 pl-2">
-          <motion.span animate={{ opacity: [1, 0.15, 1] }} transition={{ duration: 1.1, repeat: Infinity }} style={{ color: WA.red }}>
-            <HugeiconsIcon icon={Mic01Icon} strokeWidth={2.2} className="size-5" />
-          </motion.span>
-          <span className="w-10 text-[15px] tabular-nums">{fmt(hold.seconds)}</span>
-          <span
-            className="flex flex-1 items-center justify-center text-[15px] whitespace-nowrap"
-            style={{ color: WA.meta, opacity: fade, transform: `translateX(${hold.dx * 0.6}px)` }}
-          >
-            ‹ deslize para cancelar
-          </span>
-        </div>
-      </>
-    ) : (
+    body = (
       <>
         <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]" aria-hidden>
           <HugeiconsIcon icon={PlusSignIcon} strokeWidth={1.8} className="size-6" style={{ color: WA.text }} />
@@ -585,6 +494,15 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]" aria-hidden>
               <HugeiconsIcon icon={Camera01Icon} strokeWidth={1.8} className="size-[22px]" style={{ color: WA.text }} />
             </span>
+            <button
+              type="button"
+              aria-label="Gravar áudio"
+              onClick={startRec}
+              className="flex size-10 shrink-0 items-center justify-center rounded-full text-white select-none"
+              style={{ backgroundColor: WA.green }}
+            >
+              <HugeiconsIcon icon={Mic01Icon} strokeWidth={2} className="size-5" />
+            </button>
           </>
         )}
       </>
@@ -597,8 +515,6 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
       style={{ backgroundColor: WA.bar, paddingBottom: 'max(calc(var(--safe-bottom) + 4px), calc(var(--kb, 0px) + 8px))' }}
     >
       {body}
-      {/* O microfone é sempre o último filho da barra, o mesmo elemento ao começar a segurar. */}
-      {mic}
     </div>
   )
 }

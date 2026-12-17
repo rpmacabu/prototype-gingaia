@@ -1,0 +1,26 @@
+{
+  "clube": "Serra Azul FC",
+  "turma": "Sub-11",
+  "treinador": "Marcos",
+  "coordenadora": "Renata",
+  "responsavel": "Paula",
+  "hoje": "Terça, 15 de dezembro",
+  "treinosNoSemestre": 34,
+  "diasParaLembrete": 21,
+  "criterios": [
+    { "id": "passe", "nome": "Domínio e passe" },
+    { "id": "decisao", "nome": "Tomada de decisão" },
+    { "id": "posicionamento", "nome": "Posicionamento sem a bola" },
+    { "id": "coragem", "nome": "Coragem e disputa" },
+    { "id": "atitude", "nome": "Atitude no treino e no grupo" }
+  ],
+  "legendaDaNota": [
+    { "faixa": "1 a 4", "nome": "Em desenvolvimento" },
+    { "faixa": "5 a 7", "nome": "Adequado para a idade" },
+    { "faixa": "8 a 10", "nome": "Destaque" }
+  ],
+  "outrasTurmas": [
+    { "turma": "Sub-9", "treinador": "Carla", "atletas": 18, "comRegistro": 15 },
+    { "turma": "Sub-13", "treinador": "Diogo", "atletas": 20, "comRegistro": 12 }
+  ]
+}

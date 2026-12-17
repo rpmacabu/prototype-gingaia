@@ -1,0 +1,50 @@
+{
+  "notasDo1oSemestre": { "passe": 5, "decisao": 4, "posicionamento": 7, "coragem": 4, "atitude": 8 },
+  "registros": [
+    { "data": "19/08", "criterio": "passe", "texto": "Domínio de direita ainda sai longe do corpo quando vem forte." },
+    { "data": "02/09", "criterio": "posicionamento", "texto": "Ficou bem na sobra, cobrindo o lateral duas vezes." },
+    { "data": "16/09", "criterio": "atitude", "texto": "Chegou cedo e ajudou a montar os cones. Puxou o aquecimento." },
+    { "data": "30/09", "criterio": "coragem", "texto": "Não foi na dividida pelo alto no escanteio." },
+    { "data": "14/10", "criterio": "passe", "texto": "Saída de bola com a esquerda melhorou, errou só um passe curto." },
+    { "data": "28/10", "criterio": "decisao", "texto": "Tentou driblar na frente da área duas vezes em vez de tocar." },
+    { "data": "11/11", "criterio": "posicionamento", "texto": "Linha de quatro mais alinhada, ele que organizou." },
+    { "data": "25/11", "criterio": "decisao", "texto": "Já toca rápido quando é pressionado. Não tentou drible na saída." },
+    { "data": "09/12", "criterio": "coragem", "texto": "Evitou a disputa pelo alto de novo, mas ganhou as rasteiras." }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "Começou o semestre com o domínio de direita longe do corpo. Em outubro a saída de bola com a esquerda melhorou e os erros de passe curto ficaram raros.",
+      "deOndeSaiu": ["19/08", "14/10"]
+    },
+    "decisao": {
+      "texto": "Em outubro ainda tentava driblar perto da própria área. Em novembro passou a tocar rápido quando pressionado.",
+      "deOndeSaiu": ["28/10", "25/11"]
+    },
+    "posicionamento": {
+      "texto": "É quem organiza a linha de defesa. Faz bem a cobertura do lateral e ajuda a manter a linha alinhada.",
+      "deOndeSaiu": ["02/09", "11/11"]
+    },
+    "coragem": {
+      "texto": "Ganha as disputas no chão, mas evita a bola pelo alto. Apareceu em setembro e de novo em dezembro.",
+      "deOndeSaiu": ["30/09", "09/12"]
+    },
+    "atitude": {
+      "texto": "Chega cedo, ajuda na organização e puxa o aquecimento. Tem atitude de liderança no grupo.",
+      "deOndeSaiu": ["16/09"]
+    }
+  },
+  "conversaComAFamilia": [
+    "Comece pelo que evoluiu: a saída de bola com a esquerda e a decisão de tocar rápido.",
+    "Um ponto para trabalhar: a disputa pelo alto. Diga que é comum nessa idade e que vai ser treinada.",
+    "Pergunte à família se o Theo comenta algo sobre bola alta ou se teve algum susto."
+  ],
+  "devolutiva": {
+    "evoluiu": [
+      "Está saindo com a bola pela esquerda com muito mais segurança do que em agosto.",
+      "Aprendeu a passar a bola rápido quando o adversário chega perto.",
+      "É quem organiza a defesa e ajuda os colegas no treino."
+    ],
+    "proximoPasso": ["Ganhar confiança nas bolas pelo alto. Vamos treinar isso com calma no próximo semestre."],
+    "emCasa": "Elogie a liderança dele no grupo. Se ele comentar algo sobre bola alta, vale contar ao treinador."
+  }
+}

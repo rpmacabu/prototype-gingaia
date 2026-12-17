@@ -4,7 +4,7 @@ import { Alert02Icon, ArrowRight01Icon } from '@hugeicons/core-free-icons'
 import { cn } from '@/lib/utils'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tabs, TabsIndicator, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { showToast } from '../components/toast'
 import { PageHeader, SectionTitle, WebScreen } from '../components/web'
 import {
@@ -39,9 +39,15 @@ export function TeamScreen({ tab }: { tab: 'atletas' | 'avaliacoes' }) {
     <WebScreen url={`ginga.app/serra-azul/${TEAM.toLowerCase()}`}>
       <PageHeader over={CLUB} title={TEAM} sub={`${ATHLETES.length} atletas · treinador ${COACH}`} />
       <Tabs value={tab} onValueChange={(v) => navigate(v === 'atletas' ? '/turma' : '/turma/avaliacoes', { replace: true, state: { transition: 'none' } })}>
-        <TabsList className="w-full">
-          <TabsTrigger value="atletas">Atletas</TabsTrigger>
-          <TabsTrigger value="avaliacoes">Avaliações</TabsTrigger>
+        {/* A aba ativa desliza (TabsIndicator, com shadow-sm); as abas ficam sem fundo próprio, por cima dele. */}
+        <TabsList className="relative w-full p-[3px]">
+          <TabsIndicator />
+          <TabsTrigger value="atletas" className="z-10 h-full data-active:bg-transparent">
+            Atletas
+          </TabsTrigger>
+          <TabsTrigger value="avaliacoes" className="z-10 h-full data-active:bg-transparent">
+            Avaliações
+          </TabsTrigger>
         </TabsList>
       </Tabs>
 
@@ -66,9 +72,10 @@ export function TeamScreen({ tab }: { tab: 'atletas' | 'avaliacoes' }) {
           )}
           <section className="flex flex-col gap-2">
             <SectionTitle aside="registros no semestre">Todos</SectionTitle>
+            {/* Divisor entre os atletas só do nome até a seta (começa depois da inicial), como nas listas do iOS. */}
             <ul className="-mx-2 flex flex-col">
               {all.map((x) => (
-                <li key={x.id}>
+                <li key={x.id} className="relative after:absolute after:right-2 after:bottom-0 after:left-14 after:h-px after:bg-border last:after:hidden">
                   <button
                     type="button"
                     onClick={() => navigate(`/atleta/${x.id}`)}
@@ -104,7 +111,7 @@ export function TeamScreen({ tab }: { tab: 'atletas' | 'avaliacoes' }) {
             {all.map((x) => {
               const st = s.reviews[x.id]
               return (
-                <li key={x.id}>
+                <li key={x.id} className="relative after:absolute after:right-2 after:bottom-0 after:left-2 after:h-px after:bg-border last:after:hidden">
                   <button
                     type="button"
                     onClick={() =>

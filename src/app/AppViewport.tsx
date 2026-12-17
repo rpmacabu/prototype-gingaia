@@ -52,6 +52,9 @@ function useNavDirection(pathname: string, key: string) {
 
 
 /** O app: rotas, transições, tab bar, avisos e, no desktop, o teclado simulado. */
+/** Chave da tela na transição de páginas: /turma e /turma/avaliacoes contam como uma só. */
+const screenKey = (path: string) => (path.startsWith('/turma') ? '/turma' : path)
+
 export function AppViewport() {
   const { device, simulated } = useDevice()
   const location = useLocation()
@@ -88,8 +91,9 @@ export function AppViewport() {
     <div className="absolute inset-0">
       <div className="absolute inset-0 overflow-hidden">
         <AnimatePresence initial={false} mode="popLayout" custom={{ d: dir, none }}>
+          {/* As duas abas da turma são a mesma tela: a mesma chave mantém a tela montada e a aba ativa desliza. */}
           <motion.div
-            key={location.pathname}
+            key={screenKey(location.pathname)}
             data-screen={location.pathname}
             className="absolute inset-0"
             custom={{ d: dir, none }}

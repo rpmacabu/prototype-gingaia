@@ -156,7 +156,11 @@ const initial = (run = 0): State => ({
   run,
 })
 
-let state = initial()
+/** Provisório: pula a tela de boas-vindas e abre direto no modo livre (para não clicar em "Ver protótipo" toda hora). Volte para false antes de publicar. */
+const SKIP_WELCOME = true
+const start = (run?: number): State => (SKIP_WELCOME ? { ...initial(run), introDone: true, freeMode: true } : initial(run))
+
+let state = start()
 const listeners = new Set<() => void>()
 const set = (patch: Partial<State>) => {
   state = { ...state, ...patch }
@@ -408,7 +412,7 @@ export const store = {
   },
   reset() {
     clearTimers()
-    state = initial(state.run + 1)
+    state = start(state.run + 1)
     listeners.forEach((l) => l())
   },
 }

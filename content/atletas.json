@@ -1,0 +1,18 @@
+[
+  { "id": "theo-a", "nome": "Theo A.", "posicao": "Zagueiro", "registros": 9, "diasSemRegistro": 6, "familiaAutorizou": false, "avaliacao": "rascunho" },
+  { "id": "theo-l", "nome": "Theo L.", "posicao": "Meia", "registros": 7, "diasSemRegistro": 6, "familiaAutorizou": true, "avaliacao": "aprovada" },
+  { "id": "davi", "nome": "Davi", "posicao": "Volante", "registros": 11, "diasSemRegistro": 6, "familiaAutorizou": true, "avaliacao": "aprovada" },
+  { "id": "gael", "nome": "Gael", "posicao": "Lateral", "registros": 8, "diasSemRegistro": 13, "familiaAutorizou": true, "avaliacao": "aprovada" },
+  { "id": "miguel", "nome": "Miguel", "posicao": "Atacante", "registros": 10, "diasSemRegistro": 6, "familiaAutorizou": true, "avaliacao": "aprovada" },
+  { "id": "arthur", "nome": "Arthur", "posicao": "Goleiro", "registros": 6, "diasSemRegistro": 8, "familiaAutorizou": true, "avaliacao": "aprovada" },
+  { "id": "lucas", "nome": "Lucas", "posicao": "Meia", "registros": 7, "diasSemRegistro": 8, "familiaAutorizou": true, "avaliacao": "rascunho" },
+  { "id": "bernardo", "nome": "Bernardo", "posicao": "Zagueiro", "registros": 6, "diasSemRegistro": 13, "familiaAutorizou": true, "avaliacao": "aprovada" },
+  { "id": "pedro", "nome": "Pedro", "posicao": "Lateral", "registros": 5, "diasSemRegistro": 15, "familiaAutorizou": true, "avaliacao": "rascunho" },
+  { "id": "enzo", "nome": "Enzo", "posicao": "Atacante", "registros": 8, "diasSemRegistro": 6, "familiaAutorizou": true, "avaliacao": "aprovada" },
+  { "id": "ravi", "nome": "Ravi", "posicao": "Volante", "registros": 5, "diasSemRegistro": 20, "familiaAutorizou": true, "avaliacao": "rascunho" },
+  { "id": "joaquim", "nome": "Joaquim", "posicao": "Meia", "registros": 6, "diasSemRegistro": 8, "familiaAutorizou": true, "avaliacao": "aprovada" },
+  { "id": "heitor", "nome": "Heitor", "posicao": "Lateral", "registros": 2, "diasSemRegistro": 27, "familiaAutorizou": true, "avaliacao": "poucos-registros" },
+  { "id": "samuel", "nome": "Samuel", "posicao": "Goleiro", "registros": 3, "diasSemRegistro": 24, "familiaAutorizou": true, "avaliacao": "poucos-registros" },
+  { "id": "benicio", "nome": "Benício", "posicao": "Atacante", "registros": 3, "diasSemRegistro": 22, "familiaAutorizou": false, "avaliacao": "rascunho" },
+  { "id": "gabriel", "nome": "Gabriel", "posicao": "Zagueiro", "registros": 6, "diasSemRegistro": 13, "familiaAutorizou": true, "avaliacao": "rascunho" }
+]

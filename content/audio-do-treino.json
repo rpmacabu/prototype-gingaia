@@ -1,0 +1,8 @@
+{
+  "transcricao": "Treino de hoje do sub-11. O Davi errou bastante passe de primeira, mas não desistiu, continuou pedindo a bola. O Gael fez dois desarmes muito bem colocados, chegou na hora certa. E o Theo de novo fugiu da dividida pelo alto no escanteio.",
+  "porAtleta": [
+    { "atleta": "davi", "criterio": "passe", "texto": "Errou passes de primeira, mas continuou pedindo a bola." },
+    { "atleta": "gael", "criterio": "posicionamento", "texto": "Dois desarmes bem colocados, chegou na hora certa." },
+    { "atleta": "theo", "criterio": "coragem", "texto": "Fugiu da dividida pelo alto no escanteio, de novo." }
+  ]
+}

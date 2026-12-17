@@ -134,26 +134,27 @@
 
 /*
  * Paleta da marca, só dentro do celular (telas do Ginga): o verde do campo e o amarelo do material do pitch
- * (futfiap.vercel.app), com tinta verde-escura no texto e fundos levemente esverdeados. Verde = ação principal;
- * amarelo = destaque (marca). O card de tarefas, os controles e a moldura em volta continuam neutros.
+ * (futfiap.vercel.app). Verde = ação principal; amarelo = destaque (marca). Texto, fundos e bordas ficam na escala
+ * neutral do Tailwind, sem puxar para o verde (decisão do Rafael, 17/12), e sempre no claro. O card de tarefas, os
+ * controles e a moldura em volta continuam neutros.
  */
 .app-root {
-    --foreground: #10231C;
-    --card-foreground: #10231C;
-    --popover-foreground: #10231C;
+    --foreground: oklch(0.145 0 0); /* neutral-950 */
+    --card-foreground: oklch(0.145 0 0);
+    --popover-foreground: oklch(0.145 0 0);
     --primary: #1E6B45;
     --primary-foreground: #FFFFFF;
-    --secondary: #EEF1EA;
-    --secondary-foreground: #10231C;
-    --muted: #EEF1EA;
-    --muted-foreground: #5B6B61;
-    --accent: #E6ECE3;
-    --accent-foreground: #10231C;
-    --border: #DCE2D8;
-    --input: #D3DACF;
+    --secondary: oklch(0.97 0 0); /* neutral-100 */
+    --secondary-foreground: oklch(0.145 0 0);
+    --muted: oklch(0.97 0 0); /* neutral-100 */
+    --muted-foreground: oklch(0.556 0 0); /* neutral-500 */
+    --accent: oklch(0.922 0 0); /* neutral-200 */
+    --accent-foreground: oklch(0.145 0 0);
+    --border: oklch(0.922 0 0); /* neutral-200 */
+    --input: oklch(0.87 0 0); /* neutral-300 */
     --ring: #1E6B45;
     --highlight: #F2C230;
-    --highlight-foreground: #10231C;
+    --highlight-foreground: oklch(0.145 0 0);
     color: var(--foreground);
 }
 
