@@ -5,10 +5,11 @@ import { ChevronRight } from 'lucide-react'
 import { CheckmarkCircle02Icon, DashedLineCircleIcon, TaskEdit01Icon } from '@hugeicons/core-free-icons'
 import { AnyIcon, type AnyIconType } from '../components/any-icon'
 import { PageHeader, SectionTitle, WebScreen } from '../components/web'
-import { Tabs, TabsIndicator, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { showToast } from '../components/toast'
 import {
   ATHLETES,
   COACH,
+  COACH_OTHER_TEAMS,
   CRITERIA,
   REVIEW_DEADLINE,
   FORGOTTEN_DAYS,
@@ -33,38 +34,82 @@ const daysText = (d: number) => (d === 0 ? 'hoje' : d === 1 ? 'ontem' : `há ${d
  * avaliações, as pendentes vêm primeiro e o toque abre a avaliação. Quem está sem registro há mais de 3 semanas fica na
  * página Hoje.
  */
-export function TeamScreen({ tab }: { tab: 'atletas' | 'avaliacoes' }) {
+export function TeamScreen() {
   const [params] = useSearchParams()
-  // Listas filtradas (pendências da Hoje, "Ver registros" do WhatsApp): telas focadas, sem as abas.
-  if (tab === 'atletas' && params.get('filtro')) return <RosterScreen />
-  // As duas abas ficam na mesma tela (o mesmo WebScreen e as mesmas abas montadas), para o indicador deslizar entre elas.
+  // Listas filtradas (pendências da Hoje, "Ver registros" do WhatsApp): telas focadas.
+  if (params.get('filtro')) return <RosterScreen />
+  // A turma é só o Elenco: as avaliações ficam na aba Avaliações da tabbar (todas as turmas numa página só).
   return (
-    <WebScreen path={tab === 'avaliacoes' ? `${TEAM.toLowerCase()}/avaliacoes` : TEAM.toLowerCase()}>
-      <TeamHeader tab={tab} />
-      {tab === 'avaliacoes' ? <ReviewsBody /> : <RosterScreen embedded />}
+    <WebScreen path={TEAM.toLowerCase()}>
+      <PageHeader over="Turmas" title={TEAM} sub={`${ATHLETES.length} atletas · treinador ${COACH}`} />
+      <RosterScreen embedded />
     </WebScreen>
   )
 }
 
-/** Cabeçalho da turma com as abas Elenco e Avaliações (como Roster e Evaluations no Byga). Trocar de aba troca de rota
- * sem empilhar no histórico (o voltar leva de onde a pessoa veio) e sem a barra de carregamento. */
-function TeamHeader({ tab }: { tab: 'atletas' | 'avaliacoes' }) {
+/** Aviso das turmas inventadas (só a Sub-11 tem dados no protótipo). */
+const notHere = () => showToast(`Neste protótipo só a ${TEAM} está disponível`, { id: 'outra-turma', tone: 'warn' })
+
+/** Aba Turmas do app do treinador (/turmas): as turmas dele, em ordem de idade. A Sub-11 abre o Elenco. */
+export function TeamsScreen() {
   const navigate = useNavigate()
+  const s = useStore()
+  const sent = ATHLETES.filter((x) => ['aprovada', 'liberada', 'aguardando-familia'].includes(s.reviews[x.id])).length
+  const teams = [{ team: TEAM, athletes: ATHLETES.length, closed: sent, here: true }, ...COACH_OTHER_TEAMS.map((t) => ({ team: t.team, athletes: t.athletes, closed: t.closed, here: false }))].sort(
+    (a, b) => parseInt(a.team.replace(/\D/g, '')) - parseInt(b.team.replace(/\D/g, '')),
+  )
   return (
-    <>
-      <PageHeader title={TEAM} sub={`${ATHLETES.length} atletas · treinador ${COACH}`} />
-      <Tabs value={tab} onValueChange={(v) => navigate(v === 'atletas' ? '/turma' : '/turma/avaliacoes', { replace: true, state: { transition: 'none' } })}>
-        <TabsList className="relative w-full p-[3px]">
-          <TabsIndicator />
-          <TabsTrigger value="atletas" className="z-10 h-full text-muted-foreground data-active:bg-transparent data-active:text-foreground">
-            Elenco
-          </TabsTrigger>
-          <TabsTrigger value="avaliacoes" className="z-10 h-full text-muted-foreground data-active:bg-transparent data-active:text-foreground">
-            Avaliações
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
-    </>
+    <WebScreen path="turmas">
+      <PageHeader title="Turmas" sub={`${teams.length} turmas · treinador ${COACH}`} />
+      <ul className="flex flex-col overflow-hidden rounded-2xl border">
+        {teams.map((t) => (
+          <li key={t.team} className="relative after:absolute after:right-4 after:bottom-0 after:left-4 after:h-px after:bg-border last:after:hidden">
+            <button type="button" onClick={() => (t.here ? navigate('/turma') : notHere())} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-muted">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-[17px] font-semibold text-primary">{t.team}</span>
+                <span className="truncate text-[13px] text-muted-foreground">
+                  {t.athletes} atletas · {t.closed} de {t.athletes} avaliações
+                </span>
+              </span>
+              <ChevronRight strokeWidth={1.75} className="size-5 shrink-0 text-neutral-400" />
+            </button>
+          </li>
+        ))}
+      </ul>
+    </WebScreen>
+  )
+}
+
+/**
+ * Aba Avaliações do app do treinador (/avaliacoes): o prazo e as turmas numa página só. A Sub-11 vem completa (os
+ * grupos Em rascunho, Poucos registros e Enviadas); a Sub-12 e a Sub-14, inventadas, numa linha cada. É também o que o
+ * "Ver avaliações" do WhatsApp abre (tarefa 3).
+ */
+export function ReviewsScreen() {
+  return (
+    <WebScreen path="avaliacoes">
+      <PageHeader title="Avaliações" sub="Avaliações do semestre de todas as suas turmas" />
+      <SectionTitle>{TEAM}</SectionTitle>
+      <ReviewsBody />
+      <section className="flex flex-col gap-2">
+        <SectionTitle>Outras turmas</SectionTitle>
+        <ul className="flex flex-col overflow-hidden rounded-2xl border">
+          {COACH_OTHER_TEAMS.map((t) => (
+            <li key={t.team} className="relative after:absolute after:right-4 after:bottom-0 after:left-4 after:h-px after:bg-border last:after:hidden">
+              <button type="button" onClick={notHere} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-muted">
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="font-medium">{t.team}</span>
+                  <span className="truncate text-[13px] text-muted-foreground">
+                    {t.closed} de {t.athletes} enviadas · {t.pending.drafts.length} em rascunho
+                  </span>
+                </span>
+                <ChevronRight strokeWidth={1.75} className="size-5 shrink-0 text-neutral-400" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </WebScreen>
   )
 }
 
@@ -186,7 +231,7 @@ function ReviewsBody() {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
+      <div data-tour="avaliacoes-progresso" className="flex flex-col gap-2">
         <div className="flex items-baseline justify-between text-sm">
           <span className="font-medium whitespace-nowrap tabular-nums">
             {sent} de {ATHLETES.length} enviadas

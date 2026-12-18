@@ -136,7 +136,7 @@ export function WebScreen({
   const location = useLocation()
   // Canais (decisão do Rafael, 18/12): o treinador usa um app instalado (sem barra de navegador nem endereço); a
   // coordenação usa o painel web e a família abre o site por link do WhatsApp (com a barra do navegador).
-  const app = /^\/(hoje|turma|atleta|avaliacao)(\/|$)/.test(location.pathname)
+  const app = /^\/(hoje|turmas?|atleta|avaliac(ao|oes))(\/|$)/.test(location.pathname)
   const ios = simulated && platform === 'ios'
   const android = simulated && platform === 'android'
   // `overlay`: o conteúdo começa atrás da barra de status (iPhone sempre; Android quando é o app, sem o Chrome em cima).
@@ -145,7 +145,7 @@ export function WebScreen({
   const chrome = android && !app
   const loading = opening && !app
   const home = useHome()
-  const parent = parentOf(location.pathname, home)
+  const parent = parentOf(location.pathname, home, location.search)
   const url = `ginga.app/${club.id}/${path}`
   const host = url.split('/')[0]
 
@@ -199,7 +199,7 @@ export function WebScreen({
                 <span className="text-xs font-medium text-brand-800">{club.name}</span>
               </span>
             )}
-            <SiteMenu />
+            <SiteMenu app={app} />
           </div>
           {children}
         </div>
@@ -212,10 +212,13 @@ export function WebScreen({
         className={cn(
           'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-5 transition-[padding-bottom] duration-200 *:pointer-events-auto',
           footer ? 'bg-linear-to-t from-background from-60% to-transparent pt-10' : 'pt-3',
+          // App: a tabbar e o espaço embaixo dela (área segura e pílula da versão celular) ficam sobre fundo branco.
+          app && !footer && 'bg-background pt-0',
         )}
         style={{ paddingBottom: `max(calc(var(--safe-bottom) + ${safari ? 2 : 12}px), calc(var(--kb, 0px) + 8px))` }}
       >
         {footer && <div className="ginga-page flex flex-col gap-2">{footer}</div>}
+        {app && <AppTabBar />}
         {safari && <SafariBar host={host} canGoBack={web.canGoBack} onBack={web.back} />}
       </div>
       {android && <EdgeBack onBack={fromApp || web.canGoBack ? web.back : undefined} />}
@@ -251,13 +254,15 @@ function useHome(): string | null {
  * Treinador: Hoje (raiz) > Turma (Elenco e Avaliações) e as listas filtradas > ficha (mãe: Elenco) e avaliação (mãe:
  * Avaliações). Coordenação: o painel (raiz) > a avaliação. Família: a devolutiva é a raiz. `null` = raiz, sem voltar.
  */
-function parentOf(path: string, home: string | null): string | null {
+function parentOf(path: string, home: string | null, search = ''): string | null {
   if (home === null) return null
   if (path === home) return null
   if (home === '/coordenacao') return '/coordenacao'
-  if (path === '/turma' || path === '/turma/avaliacoes') return '/hoje'
+  // App do treinador: Hoje, Turmas e Avaliações são as abas (raízes, sem voltar).
+  if (path === '/turmas' || path === '/avaliacoes') return null
+  if (path === '/turma') return search.includes('filtro=') ? '/hoje' : '/turmas'
   if (path.startsWith('/atleta/')) return '/turma'
-  if (path.startsWith('/avaliacao/')) return '/turma/avaliacoes'
+  if (path.startsWith('/avaliacao/')) return '/avaliacoes'
   return home
 }
 
@@ -274,7 +279,40 @@ function useWho() {
 }
 
 /** Menu do site: o botão redondo e a folha que sobe de baixo, com quem está logado e as outras áreas (fictícias). */
-function SiteMenu() {
+/**
+ * Tabbar do app do treinador (decisão do Rafael, 18/12): Hoje, Turmas e Avaliações. A coordenação e a família, que são
+ * web, não têm tabbar (a coordenação mantém o menu ☰).
+ */
+const TABS = [
+  { label: 'Hoje', path: '/hoje', icon: Home01Icon, match: (p: string) => p === '/hoje' },
+  { label: 'Turmas', path: '/turmas', icon: UserGroupIcon, match: (p: string) => p === '/turmas' || p === '/turma' || p.startsWith('/atleta/') },
+  { label: 'Avaliações', path: '/avaliacoes', icon: TaskDone02Icon, match: (p: string) => p === '/avaliacoes' || p.startsWith('/avaliacao/') },
+]
+function AppTabBar() {
+  const navigate = useNavigate()
+  const { pathname } = useLocation()
+  return (
+    <nav aria-label="Abas do app" className="ginga-page -mx-5 flex border-t bg-background/95 px-2 pt-1.5 backdrop-blur">
+      {TABS.map((t) => {
+        const on = t.match(pathname)
+        return (
+          <button
+            key={t.path}
+            type="button"
+            aria-current={on ? 'page' : undefined}
+            onClick={() => !on && navigate(t.path, { replace: true, state: { transition: 'none' } })}
+            className={cn('flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-medium', on ? 'text-primary' : 'text-neutral-500')}
+          >
+            <HugeiconsIcon icon={t.icon} strokeWidth={on ? 2 : 1.8} className="size-6" />
+            {t.label}
+          </button>
+        )
+      })}
+    </nav>
+  )
+}
+
+function SiteMenu({ app = false }: { app?: boolean }) {
   const [open, setOpen] = useState(false)
   const club = useClub()
   const who = useWho()
@@ -304,9 +342,16 @@ function SiteMenu() {
   }
   return (
     <>
-      <button type="button" aria-label="Menu" onClick={() => setOpen(true)} className={ROUND}>
-        <HugeiconsIcon icon={Menu01Icon} strokeWidth={2} className="size-5" />
-      </button>
+      {app && who.photo ? (
+        // App do treinador: a foto dele no lugar do ☰, que abre o perfil (sem escudo: o escudo já está na tela).
+        <button type="button" aria-label="Perfil" onClick={() => setOpen(true)} className="size-10 overflow-hidden rounded-full ring-1 ring-black/5">
+          <img src={import.meta.env.BASE_URL + who.photo} alt="" className="size-full object-cover" draggable={false} />
+        </button>
+      ) : (
+        <button type="button" aria-label="Menu" onClick={() => setOpen(true)} className={ROUND}>
+          <HugeiconsIcon icon={Menu01Icon} strokeWidth={2} className="size-5" />
+        </button>
+      )}
       <Drawer open={open} onOpenChange={setOpen}>
         {/* Folha solta das bordas: afastada das laterais e acima da barra de gestos, com cantos que não encostam nos do aparelho. */}
         <DrawerContent
@@ -331,8 +376,9 @@ function SiteMenu() {
                   {who.name.slice(0, 1)}
                 </span>
               )}
-              {/* Escudo recortado, sem fundo: só um contorno branco (sombras brancas empilhadas) para separar da foto. */}
-              <span className="absolute -bottom-1.5 -left-1.5 flex [filter:drop-shadow(2px_0_0_white)_drop-shadow(-2px_0_0_white)_drop-shadow(0_2px_0_white)_drop-shadow(0_-2px_0_white)]">
+              {/* Escudo recortado, sem fundo: só um contorno branco (sombras brancas empilhadas) para separar da foto. No
+                  app do treinador, sem escudo (pedido do Rafael: o escudo já está na tela). */}
+              <span className={cn(app && 'hidden', "absolute -bottom-1.5 -left-1.5 flex [filter:drop-shadow(2px_0_0_white)_drop-shadow(-2px_0_0_white)_drop-shadow(0_2px_0_white)_drop-shadow(0_-2px_0_white)]")}>
                 <ClubCrest size={26} />
               </span>
             </span>
@@ -345,7 +391,8 @@ function SiteMenu() {
           </DrawerHeader>
           </div>
           <nav className="flex flex-col border-t px-2 pt-2 pb-2">
-            {MENU.map((m) => (
+            {/* No app do treinador, Início, Turmas e Avaliações ficam na tabbar: o perfil mostra nome, clube, turmas e Sair. */}
+            {MENU.filter((m) => !app || !['Início', 'Turmas', 'Avaliações', 'Minha conta', 'Configurações'].includes(m.label)).map((m) => (
               <button
                 key={m.label}
                 type="button"
@@ -358,9 +405,9 @@ function SiteMenu() {
                     m.label === 'Início'
                       ? home
                       : m.label === 'Turmas'
-                        ? coach ? '/turma' : home
+                        ? coach ? '/turmas' : home
                         : m.label === 'Avaliações'
-                          ? coach ? '/turma/avaliacoes' : home
+                          ? coach ? '/avaliacoes' : home
                           : null
                   if (!to) return soon()
                   setOpen(false)

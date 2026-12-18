@@ -168,7 +168,7 @@ function AnimatedHeight({ children }: { children: React.ReactNode }) {
  * sem confirmação. Encerrar passa para a próxima (fade + leve deslize). Sem
  * parabéns nem acerto: o critério de sucesso fica com quem modera, e o status de cada uma fica guardado no store.
  */
-export function TasksList({ onStart, allowDemo, footer }: { onStart?: () => void; allowDemo?: boolean; footer?: boolean }) {
+export function TasksList({ onStart, onClose, allowDemo, footer }: { onStart?: () => void; onClose?: () => void; allowDemo?: boolean; footer?: boolean }) {
   const { taskIndex, taskStarted, freeMode } = useStore()
   const demo = useDemo() && !!allowDemo
   const playing = usePlaying()
@@ -375,7 +375,13 @@ export function TasksList({ onStart, allowDemo, footer }: { onStart?: () => void
                 className="mt-auto flex flex-col"
               >
                 {/* "Ver fazendo": sempre visível (decisão do Rafael, 18/12), acima do Próxima, fora do Auto mode (que já tem o Play). */}
-                {task && !demo && <WatchButton taskId={task.id} onStart={onStart} />}
+                {/* Versão celular: o principal fecha a folha e deixa o app à vista (antes de cumprir a tarefa). */}
+                {task && !freeMode && taskStarted && !success && onClose && (
+                  <Button className="mb-2 w-full" onClick={onClose}>
+                    Ir para o app
+                  </Button>
+                )}
+                {task && !freeMode && !demo && <WatchButton taskId={task.id} onStart={onStart} />}
                 {actions}
               </motion.div>
             </AnimatePresence>

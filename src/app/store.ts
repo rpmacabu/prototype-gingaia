@@ -114,7 +114,7 @@ const reviewCall = (): Msg =>
     day: 'Hoje',
     time: '10:15',
     text: 'Fim de semestre! Os rascunhos das avaliações do Sub-11 estão prontos, no modelo do clube, montados a partir dos seus registros. A coordenação pediu até sexta, 18/12. A nota de cada critério é você quem dá.',
-    link: { title: 'Avaliações do semestre', sub: 'Sub-11 · 16 atletas', path: '/turma/avaliacoes', label: 'Ver avaliações' },
+    link: { title: 'Avaliações do semestre', sub: 'Sub-11 · 16 atletas', path: '/avaliacoes', label: 'Ver avaliações' },
   })
 
 // Primeira mensagem do clube para a família: modelo aprovado (template) do WhatsApp, com botões de resposta de até 25 caracteres.

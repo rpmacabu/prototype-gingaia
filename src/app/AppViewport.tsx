@@ -9,7 +9,7 @@ import { HomeIndicator } from './system/status-bar'
 import { TouchCursor } from './system/touch-cursor'
 import { DragScroll } from './system/drag-scroll'
 import { CoachChatScreen, ConversationsScreen, FamilyChatScreen } from './screens/Chats'
-import { AthleteScreen, TeamScreen } from './screens/Team'
+import { AthleteScreen, ReviewsScreen, TeamScreen, TeamsScreen } from './screens/Team'
 import { HomeScreen } from './screens/Home'
 import { ReviewScreen } from './screens/Review'
 import { CoordinationScreen } from './screens/Coordination'
@@ -77,9 +77,10 @@ function useNavDirection(key: string, back?: boolean) {
 
 /** O app: rotas, transições, tab bar, avisos e, no desktop, o teclado simulado. */
 /** Chave da tela na transição de páginas: as duas abas da turma (/turma e /turma/avaliacoes) contam como uma tela. */
-const screenKey = (path: string) => (path === '/turma/avaliacoes' ? '/turma' : path)
+const screenKey = (path: string) => path
 
-export function AppViewport() {
+/** `extraBottom`: espaço reservado embaixo (pontos), somado à área segura: a pílula de tarefas da versão celular. */
+export function AppViewport({ extraBottom = 0 }: { extraBottom?: number } = {}) {
   const { device, simulated } = useDevice()
   const location = useLocation()
   const { epoch } = useStore()
@@ -110,7 +111,7 @@ export function AppViewport() {
 
   const vars = {
     '--safe-top': simulated ? `${device!.safeTop}px` : 'env(safe-area-inset-top, 0px)',
-    '--safe-bottom': simulated ? `${device!.safeBottom}px` : 'env(safe-area-inset-bottom, 0px)',
+    '--safe-bottom': simulated ? `${device!.safeBottom + extraBottom}px` : `calc(env(safe-area-inset-bottom, 0px) + ${extraBottom}px)`,
   } as CSSProperties
 
   const screens = (
@@ -132,8 +133,11 @@ export function AppViewport() {
               <Route path="/" element={<ConversationsScreen />} />
               <Route path="/conversa" element={<CoachChatScreen />} />
               <Route path="/hoje" element={<HomeScreen />} />
-              <Route path="/turma" element={<TeamScreen tab="atletas" />} />
-              <Route path="/turma/avaliacoes" element={<TeamScreen tab="avaliacoes" />} />
+              <Route path="/turmas" element={<TeamsScreen />} />
+              <Route path="/turma" element={<TeamScreen />} />
+              <Route path="/avaliacoes" element={<ReviewsScreen />} />
+              {/* Endereço antigo da aba de avaliações da turma: agora é a aba Avaliações do app. */}
+              <Route path="/turma/avaliacoes" element={<Navigate to="/avaliacoes" replace />} />
               <Route path="/atleta/:id" element={<AthleteScreen />} />
               <Route path="/avaliacao/:id" element={<ReviewScreen />} />
               <Route path="/coordenacao" element={<CoordinationScreen />} />

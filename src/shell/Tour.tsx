@@ -64,7 +64,8 @@ const STEPS: Step[] = [
       await tapEl(() => findText('Abrir o Ginga'), 'o Abrir o Ginga')
       await settle()
     },
-    target: q('[data-tour="turma-Sub-11"]'),
+    // Só o cabeçalho do card da turma (nome, pendências e contagem), não o card aberto inteiro.
+    target: () => document.querySelector<HTMLElement>('.app-root [data-tour="turma-Sub-11"] > button'),
   },
   {
     text: 'Os atletas da turma. A bolinha amarela marca quem está há mais de 3 semanas sem registro.',
@@ -77,10 +78,10 @@ const STEPS: Step[] = [
   {
     text: 'Quem ainda falta avaliar no semestre.',
     go: async () => {
-      await tapEl(() => findText('Avaliações'), 'a aba Avaliações')
+      await tapEl(() => document.querySelector('.app-root nav[aria-label="Abas do app"] button:nth-child(3)'), 'a aba Avaliações')
       await settle()
     },
-    target: q('[data-tour="grupo-rascunho"]'),
+    target: q('[data-tour="avaliacoes-progresso"]'),
   },
   {
     text: 'O rascunho é feito por IA, a partir dos seus registros.',
@@ -97,7 +98,7 @@ const STEPS: Step[] = [
       nav('/coordenacao')
       await settle()
     },
-    target: q('[data-tour="coordenacao"]'),
+    target: q('[data-tour="coordenacao-prontas"]'),
   },
   {
     text: 'A família autoriza e recebe a avaliação.',
@@ -105,7 +106,8 @@ const STEPS: Step[] = [
       nav('/familia')
       await settle()
     },
-    target: () => document.querySelector<HTMLElement>('.app-root [data-bubble="bot"]:last-of-type') ?? q('[data-bubble="bot"]')(),
+    // O botão "Autorizo" da mensagem do clube, não a mensagem longa inteira.
+    target: () => (findText('Autorizo') as HTMLElement | null) ?? q('[data-bubble="bot"]')(),
   },
 ]
 
@@ -149,6 +151,7 @@ function TourRun() {
   const navigate = useNavigate()
   const reduce = useReducedMotion()
   const ref = useRef<HTMLDivElement>(null)
+  const balloonRef = useRef<HTMLDivElement>(null)
   const [i, setI] = useState(0)
   const [busy, setBusy] = useState(true)
   const [box, setBox] = useState<Box | null>(null)
@@ -204,7 +207,9 @@ function TourRun() {
         const r = el.getBoundingClientRect()
         const top = Math.max(r.top, h.top + (safeTop + 8) * k)
         const bottom = Math.min(r.bottom, h.bottom - 8 * k)
-        const next = { x: (r.left - h.left) / k - 6, y: (top - h.top) / k - 6, w: r.width / k + 12, h: Math.max(0, bottom - top) / k + 12 }
+        // Nunca mais que 38% da tela: com um alvo alto, o holofote fica só na parte de cima dele e sobra lugar para o balão.
+        const maxH = host.offsetHeight * 0.38
+        const next = { x: (r.left - h.left) / k - 6, y: (top - h.top) / k - 6, w: r.width / k + 12, h: Math.min(Math.max(0, bottom - top) / k + 12, maxH) }
         setBox((b) => (b && Math.abs(b.x - next.x) < 0.5 && Math.abs(b.y - next.y) < 0.5 && Math.abs(b.w - next.w) < 0.5 && Math.abs(b.h - next.h) < 0.5 ? b : next))
       }
       raf = requestAnimationFrame(tick)
@@ -214,9 +219,14 @@ function TourRun() {
   }, [busy, step, safeTop])
 
   const hostH = ref.current?.offsetHeight ?? 800
-  // Balão embaixo do holofote ou em cima, do lado com mais espaço.
+  // Balão embaixo do holofote ou em cima, do lado com mais espaço, e sempre inteiro dentro da tela (abaixo da barra de
+  // status e acima da barra de gestos): o "Próximo" nunca fica escondido.
   const below = !box || hostH - (box.y + box.h) >= box.y
-  const balloonStyle = box ? (below ? { top: box.y + box.h + 12 } : { bottom: hostH - box.y + 12 }) : { bottom: (device?.safeBottom ?? 16) + 24 }
+  const balloonH = balloonRef.current?.offsetHeight ?? 150
+  const minTop = (device?.safeTop ?? 0) + 8
+  const maxTop = hostH - (device?.safeBottom ?? 16) - balloonH - 12
+  const wantTop = box ? (below ? box.y + box.h + 12 : box.y - 12 - balloonH) : maxTop
+  const balloonStyle = { top: Math.max(minTop, Math.min(wantTop, maxTop)) }
 
   return (
     <motion.div
@@ -251,6 +261,7 @@ function TourRun() {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             className="absolute inset-x-4 flex flex-col gap-3 rounded-2xl bg-white p-4 text-neutral-950 shadow-xl"
+            ref={balloonRef}
             style={balloonStyle}
           >
             <p className="text-[16px] leading-snug">{step.text}</p>

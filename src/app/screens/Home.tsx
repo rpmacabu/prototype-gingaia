@@ -141,7 +141,7 @@ export function HomeScreen() {
     noConsent: ATHLETES.filter((x) => !s.consent[x.id]).length,
   }
   const closed = ATHLETES.filter((x) => s.reviews[x.id] !== 'rascunho' && s.reviews[x.id] !== 'poucos-registros').length
-  const ROUTES = { turma: '/turma', 'sem-registro': '/turma?filtro=sem-registro', avaliacoes: '/turma/avaliacoes', 'sem-autorizacao': '/turma?filtro=sem-autorizacao' } as const
+  const ROUTES = { turma: '/turma', 'sem-registro': '/turma?filtro=sem-registro', avaliacoes: '/avaliacoes', 'sem-autorizacao': '/turma?filtro=sem-autorizacao' } as const
   const notHere = () => showToast(`Neste protótipo só a ${TEAM} está disponível`, { id: 'outra-turma', tone: 'warn' })
   // Sub-11 primeiro (a do teste); depois as outras, em ordem de idade (Sub-12, Sub-14).
   const others = [...COACH_OTHER_TEAMS].sort((a, b) => a.team.localeCompare(b.team, 'pt-BR', { numeric: true }))

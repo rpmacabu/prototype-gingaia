@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useStore } from '@/app/store'
 import { TASKS } from '@/app/data'
 import { DeviceProvider } from '@/core/device'
@@ -8,17 +8,16 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/u
 import { TaskLock, TasksList, TasksTitle, useAutoStart, useTaskSuccess } from './TasksPanel'
 import { setFavicon } from './favicon'
 import { TourOverlay, useTourActive } from './Tour'
-
-/** Quanto tempo a dica "toque com dois dedos" fica na tela depois do Começar. */
-const HINT_MS = 3500
+import { HugeiconsIcon } from '@hugeicons/react'
+import { Cancel01Icon } from '@hugeicons/core-free-icons'
 
 /**
  * Versão celular: o app na tela inteira, sem moldura, barra de status, indicador de gestos nem teclado simulado (quem
  * desenha isso é o próprio sistema). As tarefas do teste ficam num bottom sheet:
  * - fora de uma tarefa (antes do "Começar", entre uma e outra, no fim), ele fica aberto e não fecha, sobre o app
  *   desfocado: é só ler e tocar em Começar;
- * - durante a tarefa, ele some (nada na tela além do app, como no espelhamento do Figma) e volta com um toque de dois
- *   dedos, com o texto da tarefa e Próxima. Ao começar cada tarefa, uma dica curta lembra o gesto.
+ * - durante a tarefa, ele some e volta pela pílula fixa no rodapé ("Tarefa X de 5" ou "Menu") ou com um toque de
+ *   dois dedos, com o texto da tarefa e Próxima.
  */
 export function MobileShell() {
   // Sem painel aqui: o favicon segue o tema escolhido no desktop (escuro por padrão).
@@ -36,7 +35,6 @@ export function MobileShell() {
   // app fica inteiro; fora disso, no teste, ela fica aberta.
   const welcome = !introDone && taskIndex === 0
   const inApp = taskStarted || freeMode
-  const reduce = useReducedMotion()
   // `expanded`: a folha foi aberta com dois dedos durante a tarefa. Fora dela, a folha fica aberta de qualquer jeito.
   const [expanded, setExpanded] = useState(false)
   useAutoStart()
@@ -56,7 +54,18 @@ export function MobileShell() {
   }
   // No fim das tarefas a folha não abre: o agradecimento fica na tela.
   const done = introDone && !freeMode && !TASKS[taskIndex]
-  const open = !welcome && !done && (!inApp || expanded)
+  const touring = useTourActive()
+  // Durante o tour a folha fica fechada: o balão do tour é o que está na frente.
+  const open = !welcome && !done && !touring && (!inApp || expanded)
+  const [wasTouring, setWasTouring] = useState(touring)
+  if (wasTouring !== touring) {
+    setWasTouring(touring)
+    if (touring) setExpanded(false)
+  }
+  // Pílula fixa no rodapé (escolha do Rafael, 18/12): "Tarefa X de 5" no teste, "Menu" no modo livre; abre a folha.
+  // Some na tela inicial, na final e durante o tour. O app ganha esse espaço embaixo, para a pílula não cobrir nada.
+  const showPill = !welcome && !done && !touring && (freeMode || !!TASKS[taskIndex])
+  const PILL_SPACE = 44
 
   // Toque com dois dedos em qualquer lugar da tela, durante a tarefa: abre a folha. Na captura, antes do app, e sem
   // deixar o toque chegar nele (nem virar zoom de pinça).
@@ -72,41 +81,29 @@ export function MobileShell() {
     return () => document.removeEventListener('touchstart', onTouch, { capture: true })
   }, [inApp, expanded])
 
-  // A dica aparece a cada Começar e some sozinha (ou quando a pessoa usa o gesto).
-  // `hintSeen`: a tarefa (desta rodada) cuja dica já saiu da tela.
-  const hintKey = `${run}-${freeMode ? 'livre' : taskIndex}`
-  const [hintSeen, setHintSeen] = useState<string | null>(null)
-  useEffect(() => {
-    if (!inApp) return
-    const t = window.setTimeout(() => setHintSeen(hintKey), HINT_MS)
-    return () => window.clearTimeout(t)
-  }, [inApp, hintKey])
-  const touring = useTourActive()
-  const showHint = inApp && !expanded && !touring && hintSeen !== hintKey
 
   return (
     <DeviceProvider device={null}>
       <div className="relative h-dvh overflow-clip">
-        <AppViewport />
+        <AppViewport extraBottom={showPill ? PILL_SPACE : 0} />
         {/* Tela inicial ou, no teste, só o desfoque (abaixo da folha, z-40), que segura o app enquanto a pessoa lê a tarefa. */}
         <TaskLock bare className="z-40" />
         <TourOverlay />
         <AnimatePresence>
-          {showHint && (
-            <motion.div
-              key={`hint-${hintKey}`}
-              initial={reduce ? { opacity: 0 } : { opacity: 0, y: -8 }}
+          {showPill && !open && (
+            <motion.button
+              key="pill"
+              type="button"
+              initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
-              role="status"
-              className="pointer-events-none absolute inset-x-0 z-40 flex justify-center px-4"
-              style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
+              exit={{ opacity: 0, y: 8 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setExpanded(true)}
+              className="absolute left-1/2 z-40 -translate-x-1/2 rounded-full bg-neutral-950 px-4 py-2 text-sm font-medium whitespace-nowrap text-white shadow-lg"
+              style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 6px)' }}
             >
-              <span className="rounded-full bg-foreground/85 px-3.5 py-2 text-xs font-medium text-background shadow-lg backdrop-blur">
-                {freeMode ? 'Para recomeçar, toque com dois dedos na tela' : 'Para ver a tarefa, toque com dois dedos na tela'}
-              </span>
-            </motion.div>
+              {freeMode ? 'Menu' : `Tarefa ${taskIndex + 1} de ${TASKS.length}`}
+            </motion.button>
           )}
         </AnimatePresence>
         <Drawer
@@ -119,9 +116,19 @@ export function MobileShell() {
           <DrawerContent>
             <DrawerHeader className="flex-row items-center justify-between text-left">
               <DrawerTitle className="text-lg"><TasksTitle /></DrawerTitle>
+              {inApp && (
+                <button
+                  type="button"
+                  aria-label="Fechar"
+                  onClick={() => setExpanded(false)}
+                  className="-mr-1 flex size-9 items-center justify-center rounded-full text-muted-foreground active:bg-muted"
+                >
+                  <HugeiconsIcon icon={Cancel01Icon} strokeWidth={2} className="size-5" />
+                </button>
+              )}
             </DrawerHeader>
             <div className="overflow-y-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <TasksList footer onStart={() => setExpanded(false)} />
+              <TasksList footer onStart={() => setExpanded(false)} onClose={() => setExpanded(false)} />
             </div>
           </DrawerContent>
         </Drawer>

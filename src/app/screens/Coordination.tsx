@@ -98,7 +98,7 @@ export function CoordinationScreen() {
         </div>
 
         <div data-ready-list className={cn('flex flex-col gap-1 rounded-2xl border p-2 transition-colors', tried && sel.length === 0 && 'border-red-400 bg-red-50/60')}>
-          <div className="flex items-center justify-between px-2 pt-1 pb-2">
+          <div data-tour="coordenacao-prontas" className="flex items-center justify-between px-2 pt-1 pb-2">
             <span className="text-sm font-medium">Prontas para as famílias ({ready.length})</span>
             {ready.length > 0 && (
               <Button variant="link" size="sm" className="px-0" onClick={() => setPicked(allOn ? [] : ready.map((x) => x.id))}>
