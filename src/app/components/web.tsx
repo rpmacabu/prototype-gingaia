@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as Reac
 import { useLocation, useNavigate } from 'react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { ChevronLeft } from 'lucide-react'
-import { Loading03Icon, Home01Icon, Logout01Icon, Menu01Icon, UserGroupIcon, Settings01Icon, UserCircleIcon, WhatsappIcon, TaskDone02Icon } from '@hugeicons/core-free-icons'
+import { Loading03Icon, Home01Icon, Logout01Icon, Menu01Icon, UserGroupIcon, Settings01Icon, UserCircleIcon, WhatsappIcon, Quiz03Icon } from '@hugeicons/core-free-icons'
 import { useDevice } from '@/core/device'
 import { cn } from '@/lib/utils'
 import { StatusBar } from '../system/status-bar'
@@ -235,7 +235,7 @@ const ROUND = 'flex size-10 items-center justify-center rounded-full bg-white te
 const MENU: { label: string; icon: AnyIconType }[] = [
   { label: 'Início', icon: Home01Icon },
   { label: 'Turmas', icon: UserGroupIcon },
-  { label: 'Avaliações', icon: TaskDone02Icon },
+  { label: 'Avaliações', icon: Quiz03Icon },
   { label: 'Minha conta', icon: UserCircleIcon },
   { label: 'Configurações', icon: Settings01Icon },
 ]
@@ -286,7 +286,7 @@ function useWho() {
 const TABS = [
   { label: 'Hoje', path: '/hoje', icon: Home01Icon, match: (p: string) => p === '/hoje' },
   { label: 'Turmas', path: '/turmas', icon: UserGroupIcon, match: (p: string) => p === '/turmas' || p === '/turma' || p.startsWith('/atleta/') },
-  { label: 'Avaliações', path: '/avaliacoes', icon: TaskDone02Icon, match: (p: string) => p === '/avaliacoes' || p.startsWith('/avaliacao/') },
+  { label: 'Avaliações', path: '/avaliacoes', icon: Quiz03Icon, match: (p: string) => p === '/avaliacoes' || p.startsWith('/avaliacao/') },
 ]
 function AppTabBar() {
   const navigate = useNavigate()
