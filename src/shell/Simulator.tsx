@@ -179,7 +179,8 @@ export function Simulator() {
         )}
       </AnimatePresence>
 
-      {/* Modo livre: o clube (white label) e quem está com o celular, em cima à esquerda. */}
+      {/* Modo livre: o clube (white label) e quem está com o celular, lado a lado em cima à esquerda (pedido do Rafael,
+          18/12); em janela estreita, um vai para baixo do outro. */}
       <AnimatePresence initial={false}>
         {freeMode && (
           <motion.div
@@ -188,7 +189,7 @@ export function Simulator() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.15 }}
-            className={cn('absolute top-4 left-4 z-10 flex flex-col items-start gap-3', panel)}
+            className={cn('absolute top-4 left-4 z-10 flex max-w-[42vw] flex-wrap items-center gap-3', panel)}
           >
             <IconSegments
               label="Clube"
