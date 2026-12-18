@@ -9,8 +9,8 @@
  * mesmas constantes de antes, para as telas não mudarem. O que muda durante o teste fica na memória (store.ts).
  */
 import clube from '../../content/clube.json'
+import clubes from '../../content/clubes.json'
 import atletas from '../../content/atletas.json'
-import theoA from '../../content/atletas/theo-a.json'
 import audio from '../../content/audio-do-treino.json'
 
 // Ids que a lógica do protótipo usa (o store e o Auto mode dependem deles). O conteúdo tem de usar estes.
@@ -29,8 +29,8 @@ export type TaskId = (typeof TASK_IDS)[number]
 
 const REVIEW_STATES = ['rascunho', 'aprovada', 'poucos-registros'] as const
 
-/** Escala do modelo do clube: nota de 1 a 10 por critério. A IA não escolhe: deixa em branco para o treinador. */
-export const GRADES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] as const
+/** Escala do modelo do clube: nota de 1 a 5 por critério. A IA não escolhe: deixa em branco para o treinador. */
+export const GRADES = [1, 2, 3, 4, 5] as const
 export type Grade = (typeof GRADES)[number]
 
 // Conferência do conteúdo: para na hora, com o arquivo e o valor errado.
@@ -53,14 +53,57 @@ function byCriterion<V, T>(file: string, field: string, source: Record<string, V
   ) as Record<CriterionId, T>
 }
 
-// Clube, turma e pessoas (content/clube.json).
+// Os clubes (content/clubes.json): o mesmo produto com a marca de cada um (white label). Os dados são os mesmos.
 
-export const CLUB = clube.clube
+const CREST_STYLES = ['listras', 'faixa', 'diagonal'] as const
+/** Tons da escala de cor de cada clube (50 o mais claro, 950 o mais escuro), gerada a partir da cor base. */
+export const SHADES = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'] as const
+export type Club = { id: string; name: string; color: string; crest: (typeof CREST_STYLES)[number]; palette: Record<(typeof SHADES)[number], string> }
+export const CLUBS: Club[] = clubes.map((c, i) => ({
+  id: c.id,
+  name: c.nome,
+  color: c.cor,
+  crest: check('clubes.json', `[${i}].escudo`, c.escudo, CREST_STYLES),
+  palette: Object.fromEntries(
+    SHADES.map((k) => {
+      const v = (c.paleta as Record<string, string>)[k]
+      if (!/^#[0-9A-Fa-f]{6}$/.test(v ?? '')) throw new Error(`content/clubes.json: [${i}].paleta.${k} precisa ser uma cor como #1D4ED8.`)
+      return [k, v]
+    }),
+  ) as Club['palette'],
+}))
+if (CLUBS.length === 0) throw new Error('content/clubes.json: precisa de pelo menos um clube.')
+
+// Turma e pessoas (content/clube.json).
+
+/** Nome do produto, provisório até janeiro: trocar só aqui. */
+export const PRODUCT_NAME = 'Ginga IA'
+
 export const TEAM = clube.turma
 export const COACH = clube.treinador
+/** Nome completo e foto do treinador (menu do site, aba Você e áudios no WhatsApp). */
+export const COACH_FULL = clube.treinadorNomeCompleto
+export const COACH_PHOTO = clube.fotoDoTreinador
 export const COORDINATOR = clube.coordenadora
 export const PARENT = clube.responsavel
 export const TODAY = clube.hoje
+/** Data de hoje no protótipo (AAAA-MM-DD), a mesma que conta os dias desde o último registro. */
+export const TODAY_ISO = clube.dataDeHoje
+/** Prazo da coordenação para as avaliações do semestre. */
+export const REVIEW_DEADLINE = clube.prazoDasAvaliacoes
+/** As outras turmas do treinador (inventadas, com pendências inventadas): aparecem na página Hoje, mas só a Sub-11 abre. */
+export type OtherAthlete = { name: string; position: string; days?: number }
+export const COACH_OTHER_TEAMS = clube.outrasTurmasDoTreinador.map((t) => {
+  const list = (xs: { nome: string; posicao: string; dias?: number }[]): OtherAthlete[] => xs.map((x) => ({ name: x.nome, position: x.posicao, days: x.dias }))
+  return {
+    team: t.turma,
+    athletes: t.atletas,
+    closed: t.avaliacoesFechadas,
+    /** Pendências inventadas, com atletas fictícios (só primeiro nome): somam nas Pendências da página Hoje. */
+    pending: { drafts: list(t.emRascunho), forgotten: list(t.semRegistro), noConsent: list(t.semAutorizacao) },
+  }
+})
+export type PendingKind = 'drafts' | 'forgotten' | 'noConsent'
 
 /** Tela de partida de cada perfil. */
 export const PERSONA_HOME: Record<Persona, string> = {
@@ -94,72 +137,143 @@ export const FORGOTTEN_DAYS = clube.diasParaLembrete
 /** Treinos do Sub-11 no semestre (ago a dez), para dizer de quantos treinos saíram os registros. */
 export const SEMESTER_TRAININGS = clube.treinosNoSemestre
 
-// Atletas (content/atletas.json).
+// Atletas (content/atletas.json) e a avaliação de cada um (content/atletas/<id>.json).
+
+export type Note = { date: string; criterion: CriterionId; text: string }
+
+/** O que cada atleta tem no semestre: registros, rascunho, notas e, no Theo A., a devolutiva para a família. */
+export type AthleteEval = {
+  /** Notas do 1º semestre: aparecem ao lado, para comparar a evolução. */
+  previous: Record<CriterionId, Grade>
+  /** Notas do 2º semestre já dadas pelo treinador (avaliações já fechadas). */
+  final?: Record<CriterionId, Grade>
+  /** Registros do semestre, do mais antigo ao mais novo. Só texto: o áudio é apagado depois da transcrição. */
+  notes: Note[]
+  /**
+   * Rascunho no modelo do clube: um parágrafo por critério, montado a partir dos registros. `from`: as datas dos
+   * registros usados (a pessoa vê de onde saiu cada frase). Sem rascunho: poucos registros para avaliar.
+   */
+  draft?: Record<CriterionId, { text: string; from: string[] }>
+  /** Roteiro curto para o treinador conversar com a família. */
+  talk: string[]
+  /** Devolutiva para a família, em linguagem de casa (só no Theo A., o atleta da tarefa 5). */
+  family?: { evolved: string[]; next: string[]; home: string }
+}
+
+type RawEval = {
+  notasDo1oSemestre: Record<string, number>
+  notasDo2oSemestre?: Record<string, number>
+  registros: { data: string; criterio: string; texto: string }[]
+  rascunho?: Record<string, { texto: string; deOndeSaiu: string[] }>
+  conversaComAFamilia?: string[]
+  devolutiva?: { evoluiu: string[]; proximoPasso: string[]; emCasa: string }
+}
+
+const evalFiles = import.meta.glob<RawEval>('../../content/atletas/*.json', { import: 'default', eager: true })
+
+function readEval(id: string): AthleteEval {
+  const file = `atletas/${id}.json`
+  const raw = Object.entries(evalFiles).find(([path]) => path.endsWith(`/${id}.json`))?.[1]
+  if (!raw) throw new Error(`content/${file}: falta o arquivo do atleta "${id}".`)
+  const grades = (field: string, g: Record<string, number>) => byCriterion(file, field, g, (n) => check(file, field, n, GRADES))
+  const notes = raw.registros.map((r, i) => ({ date: r.data, criterion: check(file, `registros[${i}].criterio`, r.criterio, CRITERION_IDS), text: r.texto }))
+  return {
+    previous: grades('notasDo1oSemestre', raw.notasDo1oSemestre),
+    final: raw.notasDo2oSemestre && grades('notasDo2oSemestre', raw.notasDo2oSemestre),
+    notes,
+    draft:
+      raw.rascunho &&
+      byCriterion(file, 'rascunho', raw.rascunho, (d) => ({
+        text: d.texto,
+        from: d.deOndeSaiu.map((date) => check(file, 'rascunho.deOndeSaiu', date, notes.map((n) => n.date))),
+      })),
+    talk: raw.conversaComAFamilia ?? [],
+    family: raw.devolutiva && { evolved: raw.devolutiva.evoluiu, next: raw.devolutiva.proximoPasso, home: raw.devolutiva.emCasa },
+  }
+}
+
+/** "Hoje" no protótipo (content/clube.json), para contar os dias desde o último registro. */
+const TODAY_DATE = new Date(`${clube.dataDeHoje}T12:00:00`)
+const daysSince = (ddmm: string) => {
+  const [d, m] = ddmm.split('/').map(Number)
+  return Math.round((TODAY_DATE.getTime() - new Date(TODAY_DATE.getFullYear(), m - 1, d, 12).getTime()) / 86_400_000)
+}
 
 export type Athlete = {
   id: string
+  /** Primeiro nome (a fala do treinador e o WhatsApp usam só ele). */
   name: string
+  /** Nome e sobrenome, do cadastro do clube (as páginas do Ginga usam este, como no elenco do Byga). */
+  fullName: string
   position: string
-  /** Registros no semestre (antes do treino de hoje). */
+  /** Registros no semestre (antes do treino de hoje): os do arquivo do atleta. */
   notes: number
-  /** Dias desde o último registro. */
+  /** Dias desde o último registro, contados até "hoje". */
   lastDays: number
   /** Família autorizou o uso dos dados (consentimento do responsável). */
   consent: boolean
   /** Situação da avaliação do semestre no começo do protótipo. */
   review: (typeof REVIEW_STATES)[number]
+  /** Foto (caminho em public/). Sem foto, o avatar mostra a inicial. */
+  photo?: string
+  /** Cadastro do clube (inventado): camisa, ano de nascimento, pé, altura e peso da última medição, desde quando está no clube. */
+  profile?: AthleteProfile
 }
 
-export const ATHLETES: Athlete[] = atletas.map((x, i) => ({
-  id: x.id,
-  name: x.nome,
-  position: x.posicao,
-  notes: x.registros,
-  lastDays: x.diasSemRegistro,
-  consent: x.familiaAutorizou,
-  review: check('atletas.json', `[${i}].avaliacao`, x.avaliacao, REVIEW_STATES),
-}))
+export type AthleteProfile = {
+  number: number
+  born: number
+  foot: string
+  heightCm: number
+  weightKg: number
+  measuredOn: string
+  since: string
+}
+
+/** A avaliação de cada atleta, pelo id. */
+export const EVALS: Record<string, AthleteEval> = Object.fromEntries(atletas.map((x) => [x.id, readEval(x.id)]))
+
+export const ATHLETES: Athlete[] = atletas.map((x, i) => {
+  const e = EVALS[x.id]
+  const review = check('atletas.json', `[${i}].avaliacao`, x.avaliacao, REVIEW_STATES)
+  if (review === 'aprovada' && !e.final) throw new Error(`content/atletas/${x.id}.json: avaliação aprovada precisa de "notasDo2oSemestre".`)
+  if (review === 'rascunho' && !e.draft) throw new Error(`content/atletas/${x.id}.json: avaliação em rascunho precisa de "rascunho".`)
+  return {
+    id: x.id,
+    name: x.nome,
+    fullName: `${x.nome} ${x.sobrenome}`,
+    position: x.posicao,
+    notes: e.notes.length,
+    lastDays: e.notes.length ? daysSince(e.notes[e.notes.length - 1].date) : 999,
+    consent: x.familiaAutorizou,
+    review,
+    photo: 'foto' in x ? (x.foto as string) : undefined,
+    profile:
+      'camisa' in x
+        ? {
+            number: x.camisa as number,
+            born: x.nascimento as number,
+            foot: x.pe as string,
+            heightCm: x.alturaCm as number,
+            weightKg: x.pesoKg as number,
+            measuredOn: x.medidoEm as string,
+            since: x.noClubeDesde as string,
+          }
+        : undefined,
+  }
+})
 if (!ATHLETES.some((x) => x.id === 'theo-a')) throw new Error('content/atletas.json: o protótipo precisa do atleta "theo-a".')
+if (!EVALS['theo-a'].family) throw new Error('content/atletas/theo-a.json: o Theo A. precisa da "devolutiva" (tarefa 5).')
 
 export const findAthlete = (id: string | undefined) => ATHLETES.find((x) => x.id === id)
 
-// O Theo A., o único com ficha e avaliação completas (content/atletas/theo-a.json).
+// O Theo A., o atleta das tarefas 3 e 5 (atalhos para as telas e o estado das tarefas).
 
-/** Notas que o treinador deu ao Theo A. no 1º semestre: aparecem ao lado, para comparar a evolução. */
-export const THEO_PREVIOUS: Record<CriterionId, Grade> = byCriterion('atletas/theo-a.json', 'notasDo1oSemestre', theoA.notasDo1oSemestre, (n) =>
-  check('atletas/theo-a.json', 'notasDo1oSemestre', n, GRADES),
-)
-
-export type Note = { date: string; criterion: CriterionId; text: string }
-
-/**
- * Registros do Theo A. no semestre (o atleta das tarefas 3 e 5). Só texto: o áudio de origem é apagado depois da
- * transcrição.
- */
-export const THEO_NOTES: Note[] = theoA.registros.map((r, i) => ({
-  date: r.data,
-  criterion: check('atletas/theo-a.json', `registros[${i}].criterio`, r.criterio, CRITERION_IDS),
-  text: r.texto,
-}))
-
-/**
- * Rascunho da avaliação do Theo A., no modelo do clube: um parágrafo por critério, montado a partir dos registros.
- * `from`: as datas dos registros usados (a pessoa vê de onde saiu cada frase).
- */
-export const THEO_DRAFT: Record<CriterionId, { text: string; from: string[] }> = byCriterion('atletas/theo-a.json', 'rascunho', theoA.rascunho, (d) => ({
-  text: d.texto,
-  from: d.deOndeSaiu.map((date) => check('atletas/theo-a.json', 'rascunho.deOndeSaiu', date, THEO_NOTES.map((n) => n.date))),
-}))
-
-/** Roteiro curto para o treinador conversar com a família (sai junto com o rascunho). */
-export const THEO_TALK: string[] = theoA.conversaComAFamilia
-
-/** Texto da devolutiva para a família, em linguagem de casa (sem termos de comissão técnica). */
-export const THEO_FAMILY = {
-  evolved: theoA.devolutiva.evoluiu,
-  next: theoA.devolutiva.proximoPasso,
-  home: theoA.devolutiva.emCasa,
-}
+export const THEO_PREVIOUS = EVALS['theo-a'].previous
+export const THEO_NOTES = EVALS['theo-a'].notes
+export const THEO_DRAFT = EVALS['theo-a'].draft!
+export const THEO_TALK = EVALS['theo-a'].talk
+export const THEO_FAMILY = EVALS['theo-a'].family!
 
 // O áudio da tarefa 1 (content/audio-do-treino.json).
 

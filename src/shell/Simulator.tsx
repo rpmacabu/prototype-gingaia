@@ -2,13 +2,14 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useDragControls, useMotionValue } from 'motion/react'
 import { flushSync } from 'react-dom'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Cancel01Icon, CheckListIcon, DragDropVerticalIcon, MinusSignIcon, Moon02Icon, PlusSignIcon, Sun03Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, CheckListIcon, DragDropVerticalIcon, RotateLeft01Icon, MinusSignIcon, Moon02Icon, PlusSignIcon, Sun03Icon } from '@hugeicons/core-free-icons'
 import { cn } from '@/lib/utils'
 import { DEVICE_MODELS, DeviceProvider, deviceModel } from '@/core/device'
 import { AppViewport } from '@/app/AppViewport'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { ConfettiEgg } from './ConfettiEgg'
 import { setFavicon } from './favicon'
 import { Finger } from './autoplay/Finger'
@@ -16,7 +17,9 @@ import { useDemo, useDemoShortcut } from './autoplay/demo'
 import { DeviceFrame } from './DeviceFrame'
 import { OsIcon } from './OsIcon'
 import { useKeepAppFocus } from './keep-app-focus'
-import { TaskLock, TasksList, TasksTitle } from './TasksPanel'
+import { TaskLock, TasksList, TasksTitle, useGoHome } from './TasksPanel'
+import { store } from '@/app/store'
+import { forgetClub } from '@/app/club'
 
 const read = (key: string) => {
   try {
@@ -46,6 +49,7 @@ const ZOOM_STEPS = [1, 1.25, 1.5]
  */
 export function Simulator() {
   useKeepAppFocus()
+  const goHome = useGoHome()
   useDemoShortcut()
   const demo = useDemo()
   const rootRef = useRef<HTMLDivElement>(null)
@@ -232,8 +236,17 @@ export function Simulator() {
         </Card>
       </motion.div>
 
-      {/* Aparelho (abas só com o logo do sistema) e tema do painel (sol / lua), em cima à direita. */}
+      {/* Zerar o protótipo, aparelho (abas só com o logo do sistema) e tema do painel (sol / lua), em cima à direita. */}
       <div className={cn('absolute top-4 right-4 z-10 flex items-center gap-4', panel)}>
+        <RestartButton
+          panelClass={panel}
+          onRestart={() => {
+            // Como na primeira visita: esquece o clube, volta a conversa e as tarefas ao começo e abre a tela inicial.
+            forgetClub()
+            store.reset()
+            goHome('treinador')
+          }}
+        />
         <IconSegments
           label="Aparelho"
           value={device.id}
@@ -285,6 +298,38 @@ export function Simulator() {
  * lugar. No claro, o ativo é cinza neutral-600 com o ícone branco (no hover também); no escuro, um cinza claro sobre o
  * fundo. Todos os ícones com 20 px, num quadrado (viewBox 24 × 24), sem ajuste óptico.
  */
+/** "Recomeçar": volta o protótipo à primeira visita, depois de confirmar (apaga o clube escolhido e o que foi feito). */
+function RestartButton({ onRestart, panelClass }: { onRestart: () => void; panelClass?: string }) {
+  const [open, setOpen] = useState(false)
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger render={<Button variant="outline" className="h-10 gap-1.5 rounded-full bg-background px-4 text-muted-foreground" />}>
+        <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={2} data-icon="inline-start" />
+        Recomeçar
+      </PopoverTrigger>
+      <PopoverContent align="end" className={cn('w-72', panelClass)}>
+        <PopoverHeader>
+          <PopoverTitle>Recomeçar o protótipo?</PopoverTitle>
+          <PopoverDescription>Volta para a tela inicial, como na primeira visita. O clube escolhido e o que foi feito nas tarefas são apagados.</PopoverDescription>
+        </PopoverHeader>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost" onClick={() => setOpen(false)}>
+            Cancelar
+          </Button>
+          <Button
+            onClick={() => {
+              setOpen(false)
+              onRestart()
+            }}
+          >
+            Recomeçar
+          </Button>
+        </div>
+      </PopoverContent>
+    </Popover>
+  )
+}
+
 function IconSegments({
   label,
   value,

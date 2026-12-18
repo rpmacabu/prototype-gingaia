@@ -1,6 +1,7 @@
 import { toast } from 'sonner'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
+import { Alert02Icon, CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
+import { cn } from '@/lib/utils'
 
 /**
  * Aviso do app (baseado no `components/toast.tsx` do demo-hub/app-vendas): uma pílula no alto da tela, logo abaixo da
@@ -8,19 +9,28 @@ import { CheckmarkCircle02Icon } from '@hugeicons/core-free-icons'
  * (ex.: Desfazer) na ponta. Por enquanto sem cor: pílula
  * escura neutra (a cor do texto do tema) com o texto claro. O <Toaster /> fica no AppViewport.
  * Uso: `showToast('Reserva feita', { id: 'reserva', action: { label: 'Desfazer', onClick } })`.
+ * `tone: 'warn'`: aviso amarelo, com o ícone de alerta no lugar do check (algo que não deu para fazer).
  */
 export function showToast(
   text: string,
-  { id, duration = 4000, action }: { id?: string; duration?: number; action?: { label: string; onClick: () => void } } = {},
+  {
+    id,
+    duration = 4000,
+    action,
+    tone,
+  }: { id?: string; duration?: number; action?: { label: string; onClick: () => void }; tone?: 'warn' } = {},
 ) {
   return toast.custom(
     (t) => (
       <div
         role="status"
-        className="flex h-12 w-full items-center gap-2 rounded-full bg-foreground pr-2 pl-3 text-sm font-medium text-background shadow-lg"
+        className={cn(
+          'flex h-12 w-full items-center gap-2 rounded-full pr-2 pl-3 text-sm font-medium shadow-lg',
+          tone === 'warn' ? 'bg-yellow-100 text-yellow-950 ring-1 ring-yellow-300 ring-inset' : 'bg-foreground text-background',
+        )}
         style={action ? undefined : { paddingRight: 20 }}
       >
-        <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2} className="size-6 shrink-0" />
+        <HugeiconsIcon icon={tone === 'warn' ? Alert02Icon : CheckmarkCircle02Icon} strokeWidth={2} className={cn('size-6 shrink-0', tone === 'warn' && 'text-yellow-700')} />
         <span className="flex-1 truncate">{text}</span>
         {action && (
           <button

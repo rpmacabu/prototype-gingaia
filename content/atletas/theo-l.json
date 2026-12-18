@@ -1,0 +1,91 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 2,
+    "coragem": 2,
+    "atitude": 4
+  },
+  "notasDo2oSemestre": {
+    "passe": 4,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 3,
+    "atitude": 4
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "passe",
+      "texto": "Passe de primeira saindo limpo, achou o Miguel duas vezes entre as linhas."
+    },
+    {
+      "data": "05/09",
+      "criterio": "decisao",
+      "texto": "Prende demais a bola quando está cercado, perdeu três vezes no meio."
+    },
+    {
+      "data": "24/09",
+      "criterio": "atitude",
+      "texto": "Ajudou o Heitor no aquecimento sem ninguém pedir."
+    },
+    {
+      "data": "13/10",
+      "criterio": "posicionamento",
+      "texto": "Some do jogo quando o time está sem a bola, fica parado esperando."
+    },
+    {
+      "data": "31/10",
+      "criterio": "decisao",
+      "texto": "Já solta mais rápido. Tocou de primeira na saída de pressão."
+    },
+    {
+      "data": "18/11",
+      "criterio": "coragem",
+      "texto": "Entrou firme na dividida do meio-campo, coisa que antes evitava."
+    },
+    {
+      "data": "07/12",
+      "criterio": "passe",
+      "texto": "Lançamento longo de esquerda melhorou bastante, acertou dois."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "Tem bom passe de primeira e encontra o atacante entre as linhas. No fim do semestre passou a acertar também o lançamento longo de esquerda.",
+      "deOndeSaiu": [
+        "18/08",
+        "07/12"
+      ]
+    },
+    "decisao": {
+      "texto": "Em setembro prendia a bola quando era cercado. Em novembro já soltava mais rápido, inclusive na saída de pressão.",
+      "deOndeSaiu": [
+        "05/09",
+        "31/10"
+      ]
+    },
+    "posicionamento": {
+      "texto": "Ainda se desliga quando o time está sem a bola. É o ponto principal a trabalhar.",
+      "deOndeSaiu": [
+        "13/10"
+      ]
+    },
+    "coragem": {
+      "texto": "Passou a entrar nas divididas do meio-campo, que antes evitava.",
+      "deOndeSaiu": [
+        "18/11"
+      ]
+    },
+    "atitude": {
+      "texto": "Colega atento: ajuda os outros sem que alguém peça.",
+      "deOndeSaiu": [
+        "24/09"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Comece pelo passe: ele virou referência do meio-campo.",
+    "Ponto a trabalhar: acompanhar a jogada quando o time perde a bola."
+  ]
+}

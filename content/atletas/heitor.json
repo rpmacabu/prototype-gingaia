@@ -1,0 +1,21 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 3,
+    "atitude": 3
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "passe",
+      "texto": "Cruzou bem com a esquerda no exercício de lado."
+    },
+    {
+      "data": "18/11",
+      "criterio": "atitude",
+      "texto": "Chegou animado, perguntou como melhorar o cruzamento."
+    }
+  ]
+}

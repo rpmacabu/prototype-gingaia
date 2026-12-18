@@ -8,13 +8,14 @@ import { KeyboardProvider } from './system/keyboard'
 import { HomeIndicator } from './system/status-bar'
 import { TouchCursor } from './system/touch-cursor'
 import { DragScroll } from './system/drag-scroll'
-import { CoachChatScreen, FamilyChatScreen } from './screens/Chats'
+import { CoachChatScreen, ConversationsScreen, FamilyChatScreen } from './screens/Chats'
 import { AthleteScreen, TeamScreen } from './screens/Team'
+import { HomeScreen } from './screens/Home'
 import { ReviewScreen } from './screens/Review'
 import { CoordinationScreen } from './screens/Coordination'
 import { FamilyReviewScreen } from './screens/Family'
 
-/** Telas de partida de cada perfil (conversa do treinador, painel da coordenação, conversa da família): trocar entre
+/** Telas de partida de cada perfil (conversas do treinador, painel da coordenação, conversa da família): trocar entre
  * elas não anima, como trocar de aba. */
 const ROOT_PATHS = ['/', '/coordenacao', '/familia']
 
@@ -22,43 +23,65 @@ const ROOT_PATHS = ['/', '/coordenacao', '/familia']
  * Transições de página (copiadas do demo-hub/app-vendas): ir = a tela nova entra pela direita e a anterior recua um
  * terço; voltar = o contrário. Trocar de aba não anima (`transition: 'none'`), como no iOS.
  */
-type PageTransition = { d: number; none: boolean }
+type PageTransition = { d: number; none: boolean; cover: boolean }
 const DURATION = 0.5
 const SLIDE_EASE = [0.32, 0.72, 0, 1] as const
+/**
+ * `cover` (troca de app): entre o WhatsApp e o navegador (abrir um link, voltar para a conversa), sem deslize, como
+ * quando o celular troca de app: a tela que chega aparece por cima, crescendo um pouco (de 94%) e clareando; a que sai
+ * fica parada embaixo até a outra cobrir. Dentro de cada app, o deslize de sempre.
+ */
+const APP_SWITCH = { duration: 0.32, ease: [0.22, 1, 0.36, 1] as const }
 const PAGE = {
-  enter: ({ d, none }: PageTransition) => (none ? { x: 0, zIndex: 2 } : { x: d > 0 ? '100%' : '-30%', zIndex: d > 0 ? 2 : 1 }),
-  center: ({ none }: PageTransition) => ({ x: 0, transition: none ? { duration: 0 } : { duration: DURATION, ease: SLIDE_EASE } }),
-  exit: ({ d, none }: PageTransition) =>
-    none ? { x: 0, zIndex: 1, opacity: 0, transition: { duration: 0.01 } } : { x: d > 0 ? '-30%' : '100%', zIndex: d > 0 ? 1 : 2 },
+  enter: ({ d, none, cover }: PageTransition) =>
+    none ? { x: 0, zIndex: 2 } : cover ? { x: 0, scale: 0.94, opacity: 0, zIndex: 2 } : { x: d > 0 ? '100%' : '-30%', zIndex: d > 0 ? 2 : 1 },
+  center: ({ none, cover }: PageTransition) => ({
+    x: 0,
+    scale: 1,
+    opacity: 1,
+    transition: none ? { duration: 0 } : cover ? APP_SWITCH : { duration: DURATION, ease: SLIDE_EASE },
+  }),
+  exit: ({ d, none, cover }: PageTransition) =>
+    none
+      ? { x: 0, zIndex: 1, opacity: 0, transition: { duration: 0.01 } }
+      : cover
+        ? // Fica parada embaixo (a opacidade quase igual só segura ela na tela até a outra terminar de aparecer).
+          { x: 0, opacity: 0.999, zIndex: 1, transition: { duration: APP_SWITCH.duration } }
+        : { x: d > 0 ? '-30%' : '100%', zIndex: d > 0 ? 1 : 2 },
 }
 
-/** Pilha das telas visitadas: abrir uma que já está na pilha é voltar; outra qualquer é ir. */
-function useNavDirection(pathname: string, key: string) {
-  const nav = useRef({ stack: [pathname], key, dir: 1 })
+/** Telas do WhatsApp (as outras são o site, no navegador). */
+const CHAT_PATHS = ['/', '/conversa', '/familia']
+
+/**
+ * Ir ou voltar, pela posição no histórico do navegador (`history.state.idx`, do React Router): índice menor que o da
+ * tela anterior é voltar; maior é ir; igual (troca de aba, `replace`) mantém. `state.back` força a de voltar (o
+ * voltar da conversa quando ela não foi aberta pela lista). Antes era uma pilha das telas visitadas,
+ * que errava quando a mesma tela voltava a ser aberta depois do "Recomeçar" ou da lista de conversas (animava ao
+ * contrário).
+ */
+function useNavDirection(key: string, back?: boolean) {
+  const nav = useRef({ key, idx: (window.history.state?.idx as number | undefined) ?? 0, dir: 1 })
   const n = nav.current
   if (n.key !== key) {
     n.key = key
-    const i = n.stack.lastIndexOf(pathname)
-    if (i >= 0 && i < n.stack.length - 1) {
-      n.dir = -1
-      n.stack.length = i + 1
-    } else if (i !== n.stack.length - 1) {
-      n.dir = 1
-      n.stack.push(pathname)
-    }
+    const idx: number = window.history.state?.idx ?? n.idx + 1
+    if (back) n.dir = -1
+    else if (idx !== n.idx) n.dir = idx < n.idx ? -1 : 1
+    n.idx = idx
   }
   return n.dir
 }
 
 
 /** O app: rotas, transições, tab bar, avisos e, no desktop, o teclado simulado. */
-/** Chave da tela na transição de páginas: /turma e /turma/avaliacoes contam como uma só. */
-const screenKey = (path: string) => (path.startsWith('/turma') ? '/turma' : path)
+/** Chave da tela na transição de páginas: as duas abas da turma (/turma e /turma/avaliacoes) contam como uma tela. */
+const screenKey = (path: string) => (path === '/turma/avaliacoes' ? '/turma' : path)
 
 export function AppViewport() {
   const { device, simulated } = useDevice()
   const location = useLocation()
-  const dir = useNavDirection(location.pathname, location.key)
+  const dir = useNavDirection(location.key, (location.state as { back?: boolean } | null)?.back)
   // Sem animação: troca de aba (quem navega pede `transition: 'none'`). Voltar (navigate(-1), voltar do navegador) volta
   // para uma entrada que pode ter sido aberta sem animação (ex.: a aba Buscar); aí o `state` dela não vale e a volta
   // anima ao contrário, como no app-vendas. Só não anima voltar de uma aba para outra.
@@ -70,6 +93,7 @@ export function AppViewport() {
   }, [location.pathname])
   const asked = (location.state as { transition?: string } | null)?.transition === 'none'
   const none = navType === 'POP' ? ROOT_PATHS.includes(fromPath) && ROOT_PATHS.includes(location.pathname) : asked
+  const cover = CHAT_PATHS.includes(fromPath) !== CHAT_PATHS.includes(location.pathname)
 
   // O teclado simulado espera a tela quase chegar antes de subir.
   // No desktop, o bottom sheet abre aqui dentro (na tela do aparelho), com as variáveis da área segura.
@@ -90,13 +114,12 @@ export function AppViewport() {
   const screens = (
     <div className="absolute inset-0">
       <div className="absolute inset-0 overflow-hidden">
-        <AnimatePresence initial={false} mode="popLayout" custom={{ d: dir, none }}>
-          {/* As duas abas da turma são a mesma tela: a mesma chave mantém a tela montada e a aba ativa desliza. */}
+        <AnimatePresence initial={false} mode="popLayout" custom={{ d: dir, none, cover }}>
           <motion.div
             key={screenKey(location.pathname)}
             data-screen={location.pathname}
             className="absolute inset-0"
-            custom={{ d: dir, none }}
+            custom={{ d: dir, none, cover }}
             variants={PAGE}
             initial="enter"
             animate="center"
@@ -104,7 +127,9 @@ export function AppViewport() {
             transition={{ type: 'tween', ease: SLIDE_EASE, duration: DURATION }}
           >
             <Routes location={location}>
-              <Route path="/" element={<CoachChatScreen />} />
+              <Route path="/" element={<ConversationsScreen />} />
+              <Route path="/conversa" element={<CoachChatScreen />} />
+              <Route path="/hoje" element={<HomeScreen />} />
               <Route path="/turma" element={<TeamScreen tab="atletas" />} />
               <Route path="/turma/avaliacoes" element={<TeamScreen tab="avaliacoes" />} />
               <Route path="/atleta/:id" element={<AthleteScreen />} />

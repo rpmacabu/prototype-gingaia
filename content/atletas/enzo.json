@@ -1,0 +1,96 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 3,
+    "atitude": 4
+  },
+  "notasDo2oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 4,
+    "atitude": 5
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "coragem",
+      "texto": "Foi para cima do zagueiro maior sem medo."
+    },
+    {
+      "data": "03/09",
+      "criterio": "decisao",
+      "texto": "Finalizou com o pé fraco por pressa, podia ajeitar."
+    },
+    {
+      "data": "19/09",
+      "criterio": "passe",
+      "texto": "Domínio de peito bonito, mas demorou para finalizar."
+    },
+    {
+      "data": "05/10",
+      "criterio": "posicionamento",
+      "texto": "Voltou para ajudar na marcação sem pedir."
+    },
+    {
+      "data": "22/10",
+      "criterio": "atitude",
+      "texto": "Comemorou o gol do colega como se fosse dele."
+    },
+    {
+      "data": "07/11",
+      "criterio": "decisao",
+      "texto": "Ajeitou para o pé bom e fez o gol."
+    },
+    {
+      "data": "23/11",
+      "criterio": "posicionamento",
+      "texto": "Boa diagonal nas costas do lateral."
+    },
+    {
+      "data": "09/12",
+      "criterio": "passe",
+      "texto": "Recebeu do Miguel e serviu de primeira."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "Tem bom domínio e passou a servir de primeira, sem segurar demais.",
+      "deOndeSaiu": [
+        "19/09",
+        "09/12"
+      ]
+    },
+    "decisao": {
+      "texto": "Finalizava com pressa com o pé fraco. Em novembro já ajeitava para o pé bom.",
+      "deOndeSaiu": [
+        "03/09",
+        "07/11"
+      ]
+    },
+    "posicionamento": {
+      "texto": "Faz a diagonal nas costas do lateral e volta para marcar sem pedir.",
+      "deOndeSaiu": [
+        "05/10",
+        "23/11"
+      ]
+    },
+    "coragem": {
+      "texto": "Vai para cima de zagueiros maiores sem medo.",
+      "deOndeSaiu": [
+        "18/08"
+      ]
+    },
+    "atitude": {
+      "texto": "Comemora o gol do colega como se fosse dele.",
+      "deOndeSaiu": [
+        "22/10"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Elogie o espírito de grupo."
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 4,
+    "atitude": 3
+  },
+  "notasDo2oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 4,
+    "atitude": 4
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "coragem",
+      "texto": "Saiu do gol com coragem no um contra um."
+    },
+    {
+      "data": "09/09",
+      "criterio": "passe",
+      "texto": "Reposição com a mão rápida, iniciou dois contra-ataques."
+    },
+    {
+      "data": "01/10",
+      "criterio": "posicionamento",
+      "texto": "Ficou adiantado demais, tomou gol por cobertura."
+    },
+    {
+      "data": "24/10",
+      "criterio": "decisao",
+      "texto": "Saiu do gol na hora errada no cruzamento."
+    },
+    {
+      "data": "15/11",
+      "criterio": "posicionamento",
+      "texto": "Mais bem posicionado, fechou o primeiro pau."
+    },
+    {
+      "data": "07/12",
+      "criterio": "atitude",
+      "texto": "Conversou com a defesa o jogo todo."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "A reposição com a mão é rápida e já iniciou contra-ataques.",
+      "deOndeSaiu": [
+        "09/09"
+      ]
+    },
+    "decisao": {
+      "texto": "Ainda erra o momento de sair do gol nos cruzamentos.",
+      "deOndeSaiu": [
+        "24/10"
+      ]
+    },
+    "posicionamento": {
+      "texto": "Ficava adiantado e tomou um gol por cobertura em outubro. Em novembro estava mais bem posicionado.",
+      "deOndeSaiu": [
+        "01/10",
+        "15/11"
+      ]
+    },
+    "coragem": {
+      "texto": "Sai com coragem no um contra um.",
+      "deOndeSaiu": [
+        "18/08"
+      ]
+    },
+    "atitude": {
+      "texto": "Fala com a defesa o tempo todo.",
+      "deOndeSaiu": [
+        "07/12"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Ponto a trabalhar: a saída do gol no cruzamento."
+  ]
+}

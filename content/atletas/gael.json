@@ -1,0 +1,96 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 2,
+    "coragem": 3,
+    "atitude": 3
+  },
+  "notasDo2oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 4,
+    "atitude": 3
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "posicionamento",
+      "texto": "Subiu e não voltou, deixou o lado direito aberto."
+    },
+    {
+      "data": "02/09",
+      "criterio": "coragem",
+      "texto": "Deu carrinho bem medido para salvar o contra-ataque."
+    },
+    {
+      "data": "17/09",
+      "criterio": "passe",
+      "texto": "Cruzamento de direita saindo alto demais."
+    },
+    {
+      "data": "02/10",
+      "criterio": "atitude",
+      "texto": "Chegou atrasado e ficou de fora do aquecimento."
+    },
+    {
+      "data": "18/10",
+      "criterio": "posicionamento",
+      "texto": "Voltou para marcar em todas as descidas. Melhorou muito."
+    },
+    {
+      "data": "02/11",
+      "criterio": "decisao",
+      "texto": "Escolheu bem quando apoiar e quando segurar."
+    },
+    {
+      "data": "17/11",
+      "criterio": "coragem",
+      "texto": "Dois desarmes no tempo certo contra o ponta rápido."
+    },
+    {
+      "data": "02/12",
+      "criterio": "passe",
+      "texto": "Cruzou rasteiro para o Miguel, jogada ensaiada deu certo."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "O cruzamento alto saía longo no começo do semestre. No fim, o cruzamento rasteiro da jogada ensaiada funcionou.",
+      "deOndeSaiu": [
+        "17/09",
+        "02/12"
+      ]
+    },
+    "decisao": {
+      "texto": "Aprendeu a escolher quando apoiar e quando segurar a posição.",
+      "deOndeSaiu": [
+        "02/11"
+      ]
+    },
+    "posicionamento": {
+      "texto": "Em setembro subia e não voltava. Em novembro passou a voltar em todas as descidas do adversário.",
+      "deOndeSaiu": [
+        "18/08",
+        "18/10"
+      ]
+    },
+    "coragem": {
+      "texto": "Desarma no tempo certo, inclusive com carrinho bem medido.",
+      "deOndeSaiu": [
+        "02/09",
+        "17/11"
+      ]
+    },
+    "atitude": {
+      "texto": "Teve um atraso em outubro, que não se repetiu.",
+      "deOndeSaiu": [
+        "02/10"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Destaque a evolução na marcação: voltar sempre fez diferença."
+  ]
+}

@@ -11,4 +11,4 @@ hipotese: H3, o rascunho é confiável a ponto de ser usado
 
 ## Critério de sucesso (só para quem modera)
 
-As 5 notas escolhidas e a avaliação do Theo A. enviada à coordenação.
+As 5 notas escolhidas e a avaliação do Theo Almeida enviada à coordenação.

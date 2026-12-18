@@ -2,23 +2,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { motion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
-import {
-  ArrowLeft01Icon,
-  ArrowDown01Icon,
-  Call02Icon,
-  Camera01Icon,
-  Delete02Icon,
-  FootballIcon,
-  LinkSquare02Icon,
-  LockIcon,
-  Mic01Icon,
-  PlusSignIcon,
-  StickerIcon,
-} from '@hugeicons/core-free-icons'
+import { ArrowLeft01Icon, ArrowDown01Icon, Call02Icon, Camera01Icon, Delete02Icon, LinkSquare02Icon, LockIcon, Mic01Icon, PlusSignIcon, StickerIcon } from '@hugeicons/core-free-icons'
 import { cn } from '@/lib/utils'
 import { StatusBar } from '../system/status-bar'
 import { useTextKeyboard } from '../system/keyboard'
 import type { Msg } from '../store'
+import { ClubCrest } from './club-crest'
+import { leaveWeb, openFromApp } from './web'
+import { brand, useClub } from '../club'
+import { COACH_PHOTO, type Club } from '../data'
 
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
@@ -26,7 +18,7 @@ const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '
  * Cores do WhatsApp (iOS, tema claro), para a conversa parecer a de verdade. O resto do protótipo usa a paleta do Ginga;
  * aqui, só no avatar da conta do clube.
  */
-const WA = {
+export const WA = {
   wallpaper: '#EFEAE2',
   bar: '#F6F6F6',
   out: '#D9FDD3',
@@ -36,6 +28,8 @@ const WA = {
   read: '#53BDEB',
   green: '#25D366',
   action: '#1DAA61',
+  /** Verde das não lidas e do "+" na lista de conversas. */
+  unread: '#1DAA61',
   red: '#F15C6D',
   icon: '#3B4A54',
 }
@@ -55,6 +49,7 @@ export function ChatScreen({
   typing,
   onPick,
   onSend,
+  onBack,
 }: {
   title: string
   subtitle: string
@@ -62,13 +57,22 @@ export function ChatScreen({
   typing: boolean
   onPick: (msgId: string, choice: string) => void
   onSend?: (kind: { audio: number } | { text: string }) => void
+  /** Voltar do cabeçalho (para a lista de conversas). Sem ele, o botão é só desenho. */
+  onBack?: () => void
 }) {
+  const club = useClub()
   const scroller = useRef<HTMLDivElement>(null)
-  // Sempre na última mensagem: ao abrir e a cada mensagem nova.
+  // Voltou à conversa: a próxima página aberta por link começa um histórico novo no navegador.
+  useEffect(() => leaveWeb(), [])
+  // Sempre na última mensagem: ao abrir, já no fim (sem rolar na frente da pessoa); a cada mensagem nova, rolando.
+  const opened = useRef(false)
   useEffect(() => {
     const el = scroller.current
-    if (el) el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' })
+    if (el) el.scrollTo({ top: el.scrollHeight, behavior: opened.current ? 'smooth' : 'auto' })
+    opened.current = true
   }, [messages.length, typing])
+  // As mensagens que já estavam na conversa quando ela abriu aparecem paradas; só as novas entram deslizando.
+  const [seen] = useState(() => new Set(messages.map((m) => m.id)))
 
   return (
     <div
@@ -78,15 +82,24 @@ export function ChatScreen({
       <StatusBar />
       {/* Cabeçalho do WhatsApp atual no iPhone: voltar num círculo, avatar, nome e "Conta comercial", ligação numa pílula. */}
       <header className="z-10 flex shrink-0 items-center gap-2.5 px-3 pb-2" style={{ paddingTop: 'calc(var(--safe-top) + 6px)', backgroundColor: WA.bar }}>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12)]" aria-hidden>
+        <button
+          type="button"
+          aria-label="Conversas"
+          onClick={onBack}
+          className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.12)] active:bg-[#F0F0F0]"
+        >
           <HugeiconsIcon icon={ArrowLeft01Icon} strokeWidth={2.2} className="size-6" />
-        </span>
-        {/* Avatar da conta do clube: a marca do Ginga (verde e amarelo). */}
-        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-highlight" aria-hidden>
-          <HugeiconsIcon icon={FootballIcon} strokeWidth={1.8} className="size-5" />
+        </button>
+        {/* Avatar da conta do clube: o escudo do clube da vez num círculo branco. */}
+        <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white ring-1 ring-black/10" aria-hidden>
+          <ClubCrest size={24} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-[17px] leading-tight font-semibold">{title}</p>
+          {/* Nome da conta com o selo azul de verificada, como o WhatsApp mostra nas empresas verificadas. */}
+          <p className="flex min-w-0 items-center gap-1 text-[17px] leading-tight font-semibold">
+            <span className="truncate">{title}</span>
+            <VerifiedBadge />
+          </p>
           <p className="truncate text-[13px] leading-tight" style={{ color: WA.meta }}>
             {typing ? 'digitando...' : subtitle}
           </p>
@@ -99,7 +112,7 @@ export function ChatScreen({
 
       <div ref={scroller} className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overscroll-contain px-3 py-3">
         {messages.map((msg, i) => (
-          <Bubble key={msg.id} msg={msg} first={i === 0} onPick={(c) => onPick(msg.id, c)} />
+          <Bubble key={msg.id} msg={branded(msg, club)} first={i === 0} enter={!seen.has(msg.id)} onPick={(c) => onPick(msg.id, c)} />
         ))}
       </div>
 
@@ -114,6 +127,26 @@ function Clock() {
     <svg viewBox="0 0 16 16" width="13" height="13" aria-label="Enviando" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round">
       <circle cx="8" cy="8" r="6.2" />
       <path d="M8 4.8V8l2.2 1.4" />
+    </svg>
+  )
+}
+
+/** A mensagem com o nome do clube da vez no lugar de `{clube}` (white label). */
+const branded = (msg: Msg, club: Club): Msg => ({
+  ...msg,
+  text: msg.text && brand(msg.text, club),
+  link: msg.link && { ...msg.link, title: brand(msg.link.title, club) },
+})
+
+/** Selo de conta verificada do WhatsApp: círculo azul ondulado com o check branco. */
+export function VerifiedBadge() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" className="shrink-0" aria-label="Conta verificada">
+      <path
+        d="M12 1.6l2.4 1.8 3-.2 1 2.8 2.6 1.5-.8 2.9 1.2 2.7-2.3 1.9-.4 3-3 .5-1.8 2.4-2.9-1-2.9 1-1.8-2.4-3-.5-.4-3-2.3-1.9 1.2-2.7-.8-2.9 2.6-1.5 1-2.8 3 .2z"
+        fill="#1D9BF0"
+      />
+      <path d="m7.8 12.2 2.8 2.8 5.6-5.8" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -167,7 +200,7 @@ function BubbleButton({ children, onClick }: { children: ReactNode; onClick: () 
  * pessoa). Antes da primeira mensagem, o aviso amarelo que o WhatsApp mostra nas conversas com empresas que usam a
  * API da Meta (Cloud API).
  */
-function Bubble({ msg, first, onPick }: { msg: Msg; first: boolean; onPick: (choice: string) => void }) {
+function Bubble({ msg, first, enter, onPick }: { msg: Msg; first: boolean; enter: boolean; onPick: (choice: string) => void }) {
   const navigate = useNavigate()
   const mine = msg.from === 'me'
   const choices = msg.choices && !msg.picked ? msg.choices : null
@@ -185,7 +218,7 @@ function Bubble({ msg, first, onPick }: { msg: Msg; first: boolean; onPick: (cho
         </p>
       )}
       <motion.div
-        initial={{ opacity: 0, y: 8 }}
+        initial={enter ? { opacity: 0, y: 8 } : false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
         className={cn('flex max-w-[85%] flex-col gap-1.5', mine ? 'self-end items-end' : 'self-start', (msg.link || choices) && 'w-[85%]')}
@@ -196,7 +229,7 @@ function Bubble({ msg, first, onPick }: { msg: Msg; first: boolean; onPick: (cho
         >
           <div className="flex flex-col gap-1.5 px-3 pt-2 pb-1.5 text-[16px] leading-snug">
             {msg.link && <p className="font-semibold">{msg.link.title}</p>}
-            {msg.audio !== undefined && <AudioLine seconds={msg.audio} src={msg.audioSrc} />}
+            {msg.audio !== undefined && <AudioLine seconds={msg.audio} />}
             {msg.text && <p className="whitespace-pre-line">{msg.text}</p>}
             {msg.items && (
               <ul className="flex list-disc flex-col gap-1 pl-5">
@@ -217,7 +250,12 @@ function Bubble({ msg, first, onPick }: { msg: Msg; first: boolean; onPick: (cho
             </span>
           </div>
           {msg.link && (
-            <BubbleButton onClick={() => navigate(msg.link!.path)}>
+            <BubbleButton
+              onClick={() => {
+                openFromApp()
+                navigate(msg.link!.path)
+              }}
+            >
               <HugeiconsIcon icon={LinkSquare02Icon} strokeWidth={1.8} className="size-5" />
               {msg.link.label}
             </BubbleButton>
@@ -257,40 +295,16 @@ const AUDIO_BARS = 30
 
 /**
  * Mensagem de voz enviada, igual à do WhatsApp: foto com o selo do microfone, play, forma de onda com a bolinha do
- * progresso e a duração. Com `src` (o áudio antigo da conversa), o play toca o arquivo de verdade; sem ele (os áudios
- * gravados no teste), a bolinha anda pela onda sem som. O aviso de que a cópia do Ginga foi apagada fica na resposta
- * do Ginga.
+ * progresso e a duração. Nenhum áudio tem som: o play só faz a bolinha andar pela onda, no tempo da duração. O aviso
+ * de que a cópia do Ginga foi apagada fica na resposta do Ginga.
  */
-function AudioLine({ seconds, src }: { seconds: number; src?: string }) {
+function AudioLine({ seconds }: { seconds: number }) {
   const [playing, setPlaying] = useState(false)
   const [pos, setPos] = useState(0)
-  const audio = useRef<HTMLAudioElement | null>(null)
 
-  // Com arquivo: o progresso vem do próprio áudio.
+  // Só a animação, no tempo da duração.
   useEffect(() => {
-    if (!src) return
-    const el = new Audio(import.meta.env.BASE_URL + src)
-    el.preload = 'metadata'
-    const tick = () => setPos(el.duration ? el.currentTime / el.duration : 0)
-    const end = () => {
-      setPlaying(false)
-      setPos(0)
-      el.currentTime = 0
-    }
-    el.addEventListener('timeupdate', tick)
-    el.addEventListener('ended', end)
-    audio.current = el
-    return () => {
-      el.pause()
-      el.removeEventListener('timeupdate', tick)
-      el.removeEventListener('ended', end)
-      audio.current = null
-    }
-  }, [src])
-
-  // Sem arquivo: só a animação, no tempo da duração.
-  useEffect(() => {
-    if (!playing || src) return
+    if (!playing) return
     const start = performance.now() - pos * seconds * 1000
     const t = window.setInterval(() => {
       const p = Math.min((performance.now() - start) / (seconds * 1000), 1)
@@ -303,21 +317,15 @@ function AudioLine({ seconds, src }: { seconds: number; src?: string }) {
     return () => window.clearInterval(t)
   }, [playing]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const toggle = () => {
-    const el = audio.current
-    if (el) {
-      if (playing) el.pause()
-      else void el.play().catch(() => setPlaying(false))
-    }
-    setPlaying(!playing)
-  }
+  const toggle = () => setPlaying(!playing)
 
   const shown = playing || pos > 0 ? Math.floor(pos * seconds) : seconds
   const lit = Math.round(pos * AUDIO_BARS)
   return (
     <div className="flex min-w-60 items-center gap-2 pt-0.5">
-      <span className="relative flex size-11 shrink-0 items-center justify-center rounded-full bg-[#DFE5E7] text-base font-semibold text-[#54656F]">
-        M
+      {/* Foto de quem mandou o áudio (o treinador), com o selo do microfone. */}
+      <span className="relative flex size-11 shrink-0 items-center justify-center rounded-full bg-[#DFE5E7]">
+        <img src={import.meta.env.BASE_URL + COACH_PHOTO} alt="" className="size-11 rounded-full object-cover" draggable={false} />
         <span className="absolute -right-0.5 -bottom-0.5 flex size-5 items-center justify-center rounded-full" style={{ backgroundColor: WA.out }}>
           <HugeiconsIcon icon={Mic01Icon} strokeWidth={2.4} className="size-3.5" style={{ color: WA.read }} />
         </span>
@@ -454,7 +462,7 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
             aria-label="Enviar áudio"
             onClick={() => sendAudio(rec.seconds)}
             className="flex size-11 items-center justify-center rounded-full text-white"
-            style={{ backgroundColor: WA.green }}
+            style={{ backgroundColor: WA.unread }}
           >
             <SendGlyph />
           </button>
@@ -485,7 +493,7 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
             aria-label="Enviar"
             onClick={sendText}
             className="flex size-10 shrink-0 items-center justify-center rounded-full text-white"
-            style={{ backgroundColor: WA.green }}
+            style={{ backgroundColor: WA.unread }}
           >
             <SendGlyph />
           </button>
@@ -499,7 +507,7 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
               aria-label="Gravar áudio"
               onClick={startRec}
               className="flex size-10 shrink-0 items-center justify-center rounded-full text-white select-none"
-              style={{ backgroundColor: WA.green }}
+              style={{ backgroundColor: WA.unread }}
             >
               <HugeiconsIcon icon={Mic01Icon} strokeWidth={2} className="size-5" />
             </button>

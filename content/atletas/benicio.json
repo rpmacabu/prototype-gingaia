@@ -1,0 +1,57 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 3,
+    "atitude": 3
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "decisao",
+      "texto": "Finalizou cedo demais, sem olhar o goleiro."
+    },
+    {
+      "data": "05/10",
+      "criterio": "coragem",
+      "texto": "Dividiu com o zagueiro e não tirou o pé."
+    },
+    {
+      "data": "23/11",
+      "criterio": "atitude",
+      "texto": "Ficou chateado por começar no banco, mas entrou bem."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "Nenhum registro neste critério no semestre. Vale observar no próximo.",
+      "deOndeSaiu": []
+    },
+    "decisao": {
+      "texto": "Às vezes finaliza cedo demais, sem olhar o goleiro.",
+      "deOndeSaiu": [
+        "18/08"
+      ]
+    },
+    "posicionamento": {
+      "texto": "Nenhum registro neste critério no semestre. Vale observar no próximo.",
+      "deOndeSaiu": []
+    },
+    "coragem": {
+      "texto": "Não tira o pé da dividida com o zagueiro.",
+      "deOndeSaiu": [
+        "05/10"
+      ]
+    },
+    "atitude": {
+      "texto": "Ficou chateado por começar no banco, mas entrou bem no jogo.",
+      "deOndeSaiu": [
+        "23/11"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "São só 3 registros: vale observar mais antes de fechar a avaliação."
+  ]
+}

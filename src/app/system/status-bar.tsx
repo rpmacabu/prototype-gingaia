@@ -6,7 +6,11 @@ export type BarTone = 'dark' | 'light'
  * Barra de status simulada, desenhada por cima da tela na moldura do desktop (copiada do demo-hub/app-vendas).
  * No celular de verdade não aparece: quem desenha é o sistema.
  */
-export function StatusBar({ tone = 'dark' }: { tone?: BarTone }) {
+/**
+ * `tint`: a cor do topo da página por trás da barra de status (no iPhone, o véu sobre o conteúdo que passa por baixo; no
+ * Android, o fundo da barra), como o navegador faz com a cor da página. Sem ela, o fundo da tela.
+ */
+export function StatusBar({ tone = 'dark', backTo, tint }: { tone?: BarTone; backTo?: { label: string; onClick: () => void }; tint?: string }) {
   const { platform, device, simulated } = useDevice()
   if (!simulated || !device) return null
   const h = device.safeTop
@@ -14,17 +18,32 @@ export function StatusBar({ tone = 'dark' }: { tone?: BarTone }) {
   if (platform === 'ios') {
     return (
       <>
-      <ProgressiveBlur height={h + IOS_BLUR_EXTRA} />
+      <ProgressiveBlur height={h + IOS_BLUR_EXTRA} tint={tint} />
       {/* Kit iOS 27 da Apple (Status Bar - iPhone, 402x62): hora e ícones centrados nas laterais da ilha (95), com o
           meio da linha a 32,5 do topo; ícones com 8 entre eles. */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-50 flex items-center px-2 pt-[3px]" style={{ height: h }}>
         <div className="flex flex-1 items-center justify-center">
-          <span
-            className="text-[17px] leading-[22px] font-semibold"
-            style={{ fontFamily: 'var(--font-ios)', color: tone === 'light' ? 'var(--ios-label-inverse)' : 'var(--ios-bars-label)' }}
-          >
-            9:41
-          </span>
+          {backTo ? (
+            // Aberto por outro app: no lugar da hora, "◀ WhatsApp", que volta para o app de onde o link saiu.
+            <button
+              type="button"
+              onClick={backTo.onClick}
+              className="pointer-events-auto flex items-center gap-0.5 text-[14px] leading-[22px] font-semibold active:opacity-50"
+              style={{ fontFamily: 'var(--font-ios)', color: tone === 'light' ? 'var(--ios-label-inverse)' : 'var(--ios-bars-label)' }}
+            >
+              <svg viewBox="0 0 8 12" width="7" height="11" aria-hidden>
+                <path d="M7 0.5 1 6l6 5.5z" fill="currentColor" />
+              </svg>
+              {backTo.label}
+            </button>
+          ) : (
+            <span
+              className="text-[17px] leading-[22px] font-semibold"
+              style={{ fontFamily: 'var(--font-ios)', color: tone === 'light' ? 'var(--ios-label-inverse)' : 'var(--ios-bars-label)' }}
+            >
+              9:41
+            </span>
+          )}
         </div>
         {/* O espaço da Dynamic Island. */}
         <div className="w-[95px] shrink-0" />
@@ -45,7 +64,7 @@ export function StatusBar({ tone = 'dark' }: { tone?: BarTone }) {
   return (
     <div
       className="pointer-events-none absolute inset-x-0 top-0 z-50 flex items-center justify-between bg-background px-6 pt-2.5"
-      style={{ height: h, color }}
+      style={{ height: h, color, backgroundColor: tint }}
     >
       <span className="text-[14px] leading-5 font-medium tracking-[0.1px]" style={{ fontFamily: 'var(--font-android)' }}>
         9:41
@@ -83,7 +102,7 @@ const BLUR_LAYERS = [
   { blur: 16, from: 0, to: 40 },
 ]
 
-function ProgressiveBlur({ height }: { height: number }) {
+function ProgressiveBlur({ height, tint }: { height: number; tint?: string }) {
   return (
     <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-[49]" style={{ height }}>
       {BLUR_LAYERS.map((l) => {
@@ -91,12 +110,19 @@ function ProgressiveBlur({ height }: { height: number }) {
         return (
           <div
             key={l.blur}
-            className="absolute inset-0"
+            className="absolute inset-0 [transform:translateZ(0)]"
             style={{ backdropFilter: `blur(${l.blur}px)`, WebkitBackdropFilter: `blur(${l.blur}px)`, maskImage: mask, WebkitMaskImage: mask }}
           />
         )
       })}
-      <div className="absolute inset-0 bg-linear-to-b from-background/85 via-background/50 to-transparent" />
+      <div
+        className="absolute inset-0 bg-linear-to-b from-background/85 via-background/50 to-transparent"
+        style={
+          tint
+            ? { backgroundImage: `linear-gradient(to bottom, color-mix(in srgb, ${tint} 85%, transparent), color-mix(in srgb, ${tint} 50%, transparent), transparent)` }
+            : undefined
+        }
+      />
     </div>
   )
 }

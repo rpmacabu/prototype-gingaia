@@ -19,6 +19,18 @@
 }
 
 @theme inline {
+    /* Escala de cor do clube da vez (white label), definida no WebScreen: bg-brand-50, text-brand-800 etc. */
+    --color-brand-50: var(--brand-50);
+    --color-brand-100: var(--brand-100);
+    --color-brand-200: var(--brand-200);
+    --color-brand-300: var(--brand-300);
+    --color-brand-400: var(--brand-400);
+    --color-brand-500: var(--brand-500);
+    --color-brand-600: var(--brand-600);
+    --color-brand-700: var(--brand-700);
+    --color-brand-800: var(--brand-800);
+    --color-brand-900: var(--brand-900);
+    --color-brand-950: var(--brand-950);
     --font-heading: var(--font-sans);
     --font-sans: 'Inter Variable', sans-serif;
     --color-sidebar-ring: var(--sidebar-ring);
@@ -223,4 +235,38 @@
 ::view-transition-new(root) {
     animation-duration: 300ms;
     animation-timing-function: ease-in-out;
+}
+
+/* Barra de progresso do navegador ao abrir um link do WhatsApp (WebScreen): corre de 0 a 100% e some. */
+@keyframes page-progress {
+    0% { transform: scaleX(0); opacity: 1; }
+    80% { transform: scaleX(0.9); opacity: 1; }
+    100% { transform: scaleX(1); opacity: 0; }
+}
+
+/*
+ * Katagami Sans (pacote @katagami/fonts, licença SIL OFL 1.1, derivada da Inter). Só o arquivo do alfabeto latino
+ * (cerca de 300 KB, pesos de 100 a 900): o sans.css do pacote declara mais 60 arquivos de outros alfabetos, que
+ * entrariam no build (5,4 MB) sem uso. Português cabe todo no latino.
+ */
+@font-face {
+    font-family: "Katagami Sans";
+    src: url("../node_modules/@katagami/fonts/files/KatagamiSans.woff2") format("woff2");
+    font-weight: 100 900;
+    font-style: normal;
+    font-display: swap;
+}
+
+/*
+ * Páginas do Ginga (WebScreen: Hoje, turma, ficha, avaliação, coordenação, devolutiva) em Katagami Sans, com números
+ * tabulares nas contagens. A barra do navegador, o WhatsApp, o card de tarefas e os controles continuam na fonte de
+ * antes (o WhatsApp de verdade usa a fonte do celular). Fora de camada, para valer sobre as classes font-sans e
+ * font-heading do Tailwind.
+ */
+.ginga-page,
+.ginga-page * {
+    font-family: "Katagami Sans", system-ui, sans-serif;
+}
+.ginga-page .tabular-nums {
+    font-feature-settings: "tnum";
 }

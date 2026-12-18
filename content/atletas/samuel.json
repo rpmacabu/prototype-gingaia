@@ -1,0 +1,26 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 2,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 3,
+    "atitude": 3
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "coragem",
+      "texto": "Defendeu o pênalti no fim do treino."
+    },
+    {
+      "data": "05/10",
+      "criterio": "posicionamento",
+      "texto": "Bem colocado no chute de fora."
+    },
+    {
+      "data": "21/11",
+      "criterio": "passe",
+      "texto": "Reposição com o pé ainda curta."
+    }
+  ]
+}

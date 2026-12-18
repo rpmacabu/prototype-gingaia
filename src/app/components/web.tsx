@@ -1,144 +1,516 @@
-import type { ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useLocation, useNavigate } from 'react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { FootballIcon } from '@hugeicons/core-free-icons'
+import { ChevronLeft } from 'lucide-react'
+import { Loading03Icon, Home01Icon, Logout01Icon, Menu01Icon, UserGroupIcon, Settings01Icon, UserCircleIcon, WhatsappIcon, TaskDone02Icon } from '@hugeicons/core-free-icons'
+import { useDevice } from '@/core/device'
 import { cn } from '@/lib/utils'
 import { StatusBar } from '../system/status-bar'
+import { ClubCrest } from './club-crest'
+import { useClub } from '../club'
+import { AnyIcon, type AnyIconType } from './any-icon'
+import { COACH_FULL, COACH_PHOTO, COORDINATOR, PARENT, SHADES, TEAM, PRODUCT_NAME, COACH_OTHER_TEAMS } from '../data'
+import { currentPersona, useStore } from '../store'
+import { showToast } from './toast'
+import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 
-/** Cores do navegador interno do WhatsApp no iPhone, no tema claro. */
-const BROWSER = {
-  bar: '#F6F6F6',
-  line: 'rgba(60,60,67,0.18)',
+/**
+ * As páginas do Ginga abertas por link saem do WhatsApp e abrem no navegador do celular, como no aparelho de verdade:
+ * Safari no iPhone e Chrome no Android, no tema claro. Na moldura do desktop o navegador é desenhado; no celular de
+ * verdade, o protótipo já está dentro de um navegador e só a página aparece.
+ */
+const SAFARI = {
+  glass: 'rgba(255,255,255,0.55)',
+  line: 'rgba(0,0,0,0.08)',
   label: '#000000',
-  secondary: '#8A8A8E',
-  off: '#C4C4C7',
+  off: '#B8B8BD',
+}
+const CHROME = {
+  /** A pílula do endereço, branca sobre a cor da página (a barra pega a cor do topo da página, como o theme-color). */
+  omnibox: '#FFFFFF',
+  label: '#1F1F1F',
+  secondary: '#5F6368',
 }
 
-/** Ícones do navegador, desenhados no traço dos ícones do iOS. */
-function BrowserGlyph({ name }: { name: 'info' | 'more' | 'back' | 'forward' | 'share' | 'reload' }) {
-  const common = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
-  switch (name) {
-    case 'info':
-      return (
-        <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden>
-          <circle cx="8" cy="8" r="7" fill="currentColor" />
-          <path d="M8 7.2v4.2" stroke="#fff" strokeWidth="1.7" strokeLinecap="round" />
-          <circle cx="8" cy="4.8" r="1" fill="#fff" />
-        </svg>
-      )
-    case 'more':
-      return (
-        <svg viewBox="0 0 28 28" width="28" height="28" aria-hidden>
-          <circle cx="14" cy="14" r="12" {...common} strokeWidth={1.7} />
-          <circle cx="8.8" cy="14" r="1.6" fill="currentColor" />
-          <circle cx="14" cy="14" r="1.6" fill="currentColor" />
-          <circle cx="19.2" cy="14" r="1.6" fill="currentColor" />
-        </svg>
-      )
-    case 'back':
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
-          <path d="M15 4.5 7.5 12l7.5 7.5" {...common} />
-        </svg>
-      )
-    case 'forward':
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
-          <path d="M9 4.5 16.5 12 9 19.5" {...common} />
-        </svg>
-      )
-    case 'share':
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
-          <path d="M12 3v12M8 6.5 12 2.8l4 3.7" {...common} />
-          <path d="M8.5 9.5H6.8A1.8 1.8 0 0 0 5 11.3v8a1.8 1.8 0 0 0 1.8 1.8h10.4a1.8 1.8 0 0 0 1.8-1.8v-8a1.8 1.8 0 0 0-1.8-1.8h-1.7" {...common} />
-        </svg>
-      )
-    case 'reload':
-      return (
-        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
-          <path d="M19.5 12.5a7.5 7.5 0 1 1-3-6" {...common} />
-          <path d="M17.3 2.6l-.6 4.2-4.2-.4" {...common} />
-        </svg>
-      )
+const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
+
+/**
+ * Até onde as páginas abertas por link vão no histórico: o índice do histórico (`history.state.idx`, do React Router)
+ * da primeira página aberta desde o último chat. Serve para o voltar do navegador (só depois da primeira página) e para
+ * o "◀ WhatsApp" do iPhone, que volta direto à conversa.
+ */
+let webStart: number | null = null
+/** O chat chama ao abrir: a próxima página aberta por link começa um histórico novo. */
+export const leaveWeb = () => {
+  webStart = null
+}
+
+/** O botão de link do WhatsApp avisa que vai abrir o navegador: a página mostra o carregamento rápido antes. */
+let opening = false
+export const openFromApp = () => {
+  opening = true
+}
+
+/** Carregamento do navegador logo que o link abre (só na ida do WhatsApp, não ao voltar de outra página). */
+function useOpening() {
+  const [loading, setLoading] = useState(() => {
+    const was = opening
+    opening = false
+    return was
+  })
+  useEffect(() => {
+    if (!loading) return
+    const t = window.setTimeout(() => setLoading(false), 650)
+    return () => window.clearTimeout(t)
+  }, [loading])
+  return loading
+}
+
+function useWebHistory() {
+  const navigate = useNavigate()
+  // Lido uma vez, quando a página abre (a página que está saindo, na animação, não muda o histórico novo).
+  const [{ idx, start }] = useState(() => {
+    const idx: number = window.history.state?.idx ?? 0
+    if (webStart === null || idx < webStart) webStart = idx
+    return { idx, start: webStart }
+  })
+  const depth = idx - start + 1
+  return {
+    canGoBack: idx > start,
+    back: () => navigate(-1),
+    // Volta à conversa de onde o link saiu. Se a página foi aberta direto (recarregada), abre a conversa do clube.
+    toApp: () => (idx - depth >= 0 ? navigate(-depth) : navigate('/conversa', { replace: true })),
   }
 }
 
+/** Mede a altura do que fica preso embaixo, para o fim da página poder rolar até acima dele. */
+function useHeight() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [h, setH] = useState(0)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (!el) return
+    const ro = new ResizeObserver(() => setH(el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  return [ref, h] as const
+}
+
+/** Cores do clube como variáveis CSS (escala brand-*, primária e anel de foco), para a página e para o que abre em portal. */
+function clubVars(club: ReturnType<typeof useClub>) {
+  return {
+    ...Object.fromEntries(SHADES.map((k) => [`--brand-${k}`, club.palette[k]])),
+    ['--primary' as string]: club.color,
+    ['--ring' as string]: club.palette['500'],
+    ['--primary-foreground' as string]: '#FFFFFF',
+  } as React.CSSProperties
+}
+
 /**
- * Página do Ginga aberta por link no navegador do próprio WhatsApp, como no iPhone (tema claro): em cima, "OK" para
- * voltar à conversa, o título da página e, embaixo dele, o endereço com o ícone de informação, e o "..." num círculo;
- * embaixo, a barra com voltar, avançar, compartilhar e recarregar. Mostra que não precisa instalar nada. `close`: o OK
- * volta para a tela anterior; sem ele (a página da coordenação, que é a tela de partida), o OK não aparece.
+ * Página do Ginga aberta por link, no navegador do celular. `fromApp`: aberta por um link do WhatsApp (no iPhone, a
+ * barra de status mostra "◀ WhatsApp" para voltar à conversa; no Android, o gesto de voltar da borda esquerda faz isso).
+ * A página da coordenação, tela de partida dela, é aberta direto (`fromApp={false}`).
+ * `footer`: a ação principal, presa embaixo, sobre um degradê do branco para o transparente (o conteúdo passa por trás).
  */
 export function WebScreen({
-  url,
-  title = 'Ginga IA',
+  path,
   children,
   footer,
-  close = true,
+  fromApp = true,
   className,
 }: {
-  url: string
-  title?: string
+  /** Caminho depois do clube, ex.: "sub-11" (o endereço fica ginga.app/<clube>/<caminho>). */
+  path: string
   children: ReactNode
   footer?: ReactNode
-  close?: boolean
+  fromApp?: boolean
   className?: string
 }) {
+  const { platform, simulated } = useDevice()
+  const web = useWebHistory()
+  const [bottomRef, bottomH] = useHeight()
+  const loading = useOpening()
+  const safari = simulated && platform === 'ios'
+  const chrome = simulated && platform === 'android'
+  const club = useClub()
   const navigate = useNavigate()
+  const location = useLocation()
+  const home = useHome()
+  const parent = parentOf(location.pathname, home)
+  const url = `ginga.app/${club.id}/${path}`
+  const host = url.split('/')[0]
+
   return (
-    <div className="absolute inset-0 flex flex-col overflow-hidden bg-background">
-      <StatusBar />
-      <div
-        className="z-10 grid shrink-0 grid-cols-[64px_1fr_64px] items-center px-2 pb-2"
-        style={{ paddingTop: 'calc(var(--safe-top) + 4px)', backgroundColor: BROWSER.bar, borderBottom: `0.5px solid ${BROWSER.line}`, fontFamily: 'var(--font-ios)' }}
-      >
-        {close ? (
-          <button type="button" aria-label="Fechar" onClick={() => navigate(-1)} className="h-10 justify-self-start px-2 text-[17px] active:opacity-40" style={{ color: BROWSER.label }}>
-            OK
-          </button>
-        ) : (
-          <span />
-        )}
-        <div className="flex min-w-0 flex-col items-center leading-tight">
-          <span className="max-w-full truncate text-[15px] font-semibold" style={{ color: BROWSER.label }}>
-            {title}
-          </span>
-          <span className="flex max-w-full items-center gap-1 text-[13px]" style={{ color: BROWSER.secondary }}>
-            <span className="shrink-0">
-              <BrowserGlyph name="info" />
-            </span>
-            <span className="truncate">{url}</span>
-          </span>
+    // White label: a cor de ação do site é a do clube (botões, nota escolhida, barras).
+    <div
+      className="absolute inset-0 flex flex-col overflow-hidden bg-background"
+      style={clubVars(club)}
+    >
+      {/* A cor do topo da página sobe até a barra de status (no iPhone, por trás dela; no Android, a barra e o Chrome). */}
+      <StatusBar backTo={safari && fromApp ? { label: 'WhatsApp', onClick: web.toApp } : undefined} tint={club.palette['50']} />
+      {chrome && <ChromeToolbar url={url} tint={club.palette['50']} line={club.palette['100']} />}
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [will-change:scroll-position]" style={{ paddingTop: safari || chrome ? 0 : 'env(safe-area-inset-top, 0px)' }}>
+        <div
+          className={cn('ginga-page relative isolate flex min-h-full shrink-0 flex-col gap-6 px-5 *:shrink-0', !safari && 'pt-5', className)}
+          style={{ paddingBottom: bottomH + 24, paddingTop: safari ? 'calc(var(--safe-top) + 20px)' : undefined }}
+        >
+          {/* Um toque da cor do clube no alto da página, sumindo no branco. No iPhone começa atrás da barra de status. */}
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 -z-10 bg-linear-to-b from-brand-50 from-30% to-transparent"
+            style={{ height: safari ? 'calc(var(--safe-top) + 14rem)' : '14rem' }}
+          />
+          {/* Topo do site, numa linha só: voltar (sobe para a página-mãe na estrutura do site, não pelo histórico), o escudo do
+              clube no meio e o menu, que abre a folha com as outras áreas. Na raiz de cada perfil, sem voltar. */}
+          <div className="-mb-2 grid grid-cols-[40px_1fr_40px] items-center">
+            {parent || (fromApp && location.pathname === '/hoje') ? (
+              // Sobe para a página-mãe (seta); só na Hoje, aberta por link do WhatsApp, o mesmo botão
+              // com o ícone do WhatsApp volta à conversa (pedido do Rafael: só na home), como um link wa.me num site de verdade.
+              <button
+                type="button"
+                aria-label={parent ? 'Voltar' : 'Voltar ao WhatsApp'}
+                onClick={() => (parent ? navigate(parent, { state: { back: true } }) : web.toApp())}
+                className={ROUND}
+              >
+                {parent ? <ChevronLeft strokeWidth={1.75} className="size-5" /> : <HugeiconsIcon icon={WhatsappIcon} strokeWidth={1.8} className="size-5 text-neutral-700" />}
+              </button>
+            ) : (
+              <span />
+            )}
+            {/* O escudo leva ao início do site (a Hoje, para o treinador): a home fica sempre a um toque, mesmo entrando
+                por outro link. Na própria página inicial e na devolutiva da família, só o escudo. */}
+            {home && location.pathname !== home ? (
+              <button type="button" aria-label="Início" onClick={() => navigate(home)} className="flex flex-col items-center gap-1 rounded-xl active:opacity-70">
+                <ClubCrest size={34} />
+                <span className="text-xs font-medium text-brand-800">{club.name}</span>
+              </button>
+            ) : (
+              <span className="flex flex-col items-center gap-1">
+                <ClubCrest size={34} />
+                <span className="text-xs font-medium text-brand-800">{club.name}</span>
+              </span>
+            )}
+            <SiteMenu />
+          </div>
+          {children}
         </div>
-        <span className="justify-self-end px-1.5" style={{ color: BROWSER.label }} aria-hidden>
-          <BrowserGlyph name="more" />
-        </span>
       </div>
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
-        <div className={cn('flex min-h-full shrink-0 flex-col gap-6 px-5 pt-5 pb-8 *:shrink-0', className)}>{children}</div>
-      </div>
-      {footer && <div className="flex shrink-0 flex-col gap-2 border-t bg-background px-5 py-3">{footer}</div>}
-      {/* Barra de baixo do navegador. É a primeira página aberta pelo link, então voltar e avançar ficam apagados. */}
+      {/* Embaixo: a ação da página, sobre o degradê, e, no iPhone, a barra do Safari. O conteúdo rola por trás. O desfoque
+          fica só nos elementos do Safari (voltar, endereço e "..."), como vidro; sem ação na página, não há degradê. */}
       <div
-        className="grid shrink-0 grid-cols-4 place-items-center pt-2.5 transition-[padding-bottom] duration-200"
-        style={{ backgroundColor: BROWSER.bar, borderTop: `0.5px solid ${BROWSER.line}`, paddingBottom: 'max(calc(var(--safe-bottom) + 2px), calc(var(--kb, 0px) + 8px))' }}
-        aria-hidden
+        ref={bottomRef}
+        className={cn(
+          'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-5 transition-[padding-bottom] duration-200 *:pointer-events-auto',
+          footer ? 'bg-linear-to-t from-background from-60% to-transparent pt-10' : 'pt-3',
+        )}
+        style={{ paddingBottom: `max(calc(var(--safe-bottom) + ${safari ? 2 : 12}px), calc(var(--kb, 0px) + 8px))` }}
       >
-        <span style={{ color: BROWSER.off }}>
-          <BrowserGlyph name="back" />
-        </span>
-        <span style={{ color: BROWSER.off }}>
-          <BrowserGlyph name="forward" />
-        </span>
-        <span style={{ color: BROWSER.label }}>
-          <BrowserGlyph name="share" />
-        </span>
-        <span style={{ color: BROWSER.label }}>
-          <BrowserGlyph name="reload" />
+        {footer && <div className="ginga-page flex flex-col gap-2">{footer}</div>}
+        {safari && <SafariBar host={host} canGoBack={web.canGoBack} onBack={web.back} />}
+      </div>
+      {chrome && <EdgeBack onBack={fromApp || web.canGoBack ? web.back : undefined} />}
+      {/* Abrindo pelo link: a página em branco com a barra de progresso do navegador, por um instante. */}
+      {loading && <PageLoading chrome={chrome} />}
+    </div>
+  )
+}
+
+/** Botão redondo do topo do site (voltar e menu). */
+const ROUND = 'flex size-10 items-center justify-center rounded-full bg-white text-foreground shadow-[0_0_0_1px_rgba(0,0,0,0.06),0_1px_3px_rgba(0,0,0,0.08)] active:bg-neutral-100'
+
+/** Itens do menu do site: os reais primeiro (Início, Turmas, Avaliações), os fictícios depois. */
+const MENU: { label: string; icon: AnyIconType }[] = [
+  { label: 'Início', icon: Home01Icon },
+  { label: 'Turmas', icon: UserGroupIcon },
+  { label: 'Avaliações', icon: TaskDone02Icon },
+  { label: 'Minha conta', icon: UserCircleIcon },
+  { label: 'Configurações', icon: Settings01Icon },
+]
+
+/**
+ * Página inicial do site para quem está usando agora: o treinador, a Hoje; a coordenação, o painel. A família só tem a
+ * devolutiva, sem início.
+ */
+function useHome(): string | null {
+  const p = currentPersona(useStore())
+  return p === 'treinador' ? '/hoje' : p === 'coordenacao' ? '/coordenacao' : null
+}
+
+/**
+ * Página-mãe de cada página do site, para o voltar (‹) do topo: a estrutura do site, não o histórico do navegador.
+ * Treinador: Hoje (raiz) > Turma (Elenco e Avaliações) e as listas filtradas > ficha (mãe: Elenco) e avaliação (mãe:
+ * Avaliações). Coordenação: o painel (raiz) > a avaliação. Família: a devolutiva é a raiz. `null` = raiz, sem voltar.
+ */
+function parentOf(path: string, home: string | null): string | null {
+  if (home === null) return null
+  if (path === home) return null
+  if (home === '/coordenacao') return '/coordenacao'
+  if (path === '/turma' || path === '/turma/avaliacoes') return '/hoje'
+  if (path.startsWith('/atleta/')) return '/turma'
+  if (path.startsWith('/avaliacao/')) return '/turma/avaliacoes'
+  return home
+}
+
+/** Quem está usando o site agora, para o topo do menu. */
+function useWho() {
+  const s = useStore()
+  const p = currentPersona(s)
+  if (p === 'coordenacao') return { name: COORDINATOR, role: 'Coordenação da base', photo: undefined }
+  if (p === 'familia') return { name: PARENT, role: 'Responsável pelo Theo', photo: undefined }
+  // Todas as turmas do treinador, como na Hoje (Sub-11, Sub-12 e Sub-14).
+  const teams = [TEAM, ...COACH_OTHER_TEAMS.map((t) => t.team)].sort((a, b) => parseInt(a.replace(/\D/g, '')) - parseInt(b.replace(/\D/g, '')))
+  const list = teams.length > 1 ? `${teams.slice(0, -1).join(', ')} e ${teams.at(-1)}` : teams[0]
+  return { name: COACH_FULL, role: `Treinador · ${list}`, photo: COACH_PHOTO }
+}
+
+/** Menu do site: o botão redondo e a folha que sobe de baixo, com quem está logado e as outras áreas (fictícias). */
+function SiteMenu() {
+  const [open, setOpen] = useState(false)
+  const club = useClub()
+  const who = useWho()
+  const home = useHome()
+  const navigate = useNavigate()
+  const soon = () => {
+    setOpen(false)
+    showToast('No protótipo, esta área não está pronta', { id: 'menu', tone: 'warn' })
+  }
+  // Arrastar a alça (ou o cabeçalho) para baixo leva a folha junto; soltou depois de 80 px, fecha. Antes disso, volta.
+  const [dy, setDy] = useState<number | null>(null)
+  const startY = useRef(0)
+  const drag = {
+    onPointerDown: (e: ReactPointerEvent<HTMLDivElement>) => {
+      startY.current = e.clientY
+      setDy(0)
+      e.currentTarget.setPointerCapture(e.pointerId)
+    },
+    onPointerMove: (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (dy !== null) setDy(Math.max(0, e.clientY - startY.current))
+    },
+    onPointerUp: () => {
+      if ((dy ?? 0) > 80) setOpen(false)
+      setDy(null)
+    },
+    onPointerCancel: () => setDy(null),
+  }
+  return (
+    <>
+      <button type="button" aria-label="Menu" onClick={() => setOpen(true)} className={ROUND}>
+        <HugeiconsIcon icon={Menu01Icon} strokeWidth={2} className="size-5" />
+      </button>
+      <Drawer open={open} onOpenChange={setOpen}>
+        {/* Folha solta das bordas: afastada das laterais e acima da barra de gestos, com cantos que não encostam nos do aparelho. */}
+        <DrawerContent
+          className="rounded-[28px] [--drawer-inset:--spacing(3)]"
+          style={{
+            // A folha abre num portal, fora da página: repete as cores do clube (senão o nome do clube sai preto).
+            ...clubVars(club),
+            marginBottom: 'calc(var(--safe-bottom) + 4px)',
+            ...(dy !== null && { transform: `translate3d(0, ${dy}px, 0)`, transition: 'none' }),
+          }}
+        >
+          {/* Alça e cabeçalho: puxar para baixo fecha a folha, como nas folhas do iOS. */}
+          <div {...drag} className="cursor-grab touch-none active:cursor-grabbing">
+          <div aria-hidden className="mx-auto mt-2 h-[5px] w-9 shrink-0 rounded-full bg-neutral-300" />
+          <DrawerHeader className="flex-row items-center gap-3 pt-3 pb-5 text-left">
+            {/* Foto com o escudo do clube como badge no canto de baixo, à esquerda (o mesmo canto da camisa na foto do atleta). */}
+            <span className="relative shrink-0">
+              {who.photo ? (
+                <img src={import.meta.env.BASE_URL + who.photo} alt="" className="size-16 rounded-full object-cover" draggable={false} />
+              ) : (
+                <span className="flex size-16 items-center justify-center rounded-full bg-neutral-100 text-xl font-semibold text-neutral-600">
+                  {who.name.slice(0, 1)}
+                </span>
+              )}
+              {/* Escudo recortado, sem fundo: só um contorno branco (sombras brancas empilhadas) para separar da foto. */}
+              <span className="absolute -bottom-1.5 -left-1.5 flex [filter:drop-shadow(2px_0_0_white)_drop-shadow(-2px_0_0_white)_drop-shadow(0_2px_0_white)_drop-shadow(0_-2px_0_white)]">
+                <ClubCrest size={26} />
+              </span>
+            </span>
+            {/* Clube em cima (de quem é o site), depois quem está logado e o papel. */}
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="truncate text-sm font-semibold text-primary">{club.name}</span>
+              <DrawerTitle className="truncate text-xl leading-tight font-bold">{who.name}</DrawerTitle>
+              <DrawerDescription className="truncate text-sm text-neutral-500">{who.role}</DrawerDescription>
+            </span>
+          </DrawerHeader>
+          </div>
+          <nav className="flex flex-col border-t px-2 pt-2 pb-2">
+            {MENU.map((m) => (
+              <button
+                key={m.label}
+                type="button"
+                onClick={() => {
+                  // Itens reais: Início (a página inicial de quem está usando), Turmas (treinador: a Sub-11, a única do
+                  // protótipo; coordenação: o painel, que tem as turmas) e Avaliações (treinador: a lista com as pendentes
+                  // primeiro; coordenação: o painel). A família só tem a devolutiva. O resto é fictício e avisa.
+                  const coach = home === '/hoje'
+                  const to =
+                    m.label === 'Início'
+                      ? home
+                      : m.label === 'Turmas'
+                        ? coach ? '/turma' : home
+                        : m.label === 'Avaliações'
+                          ? coach ? '/turma/avaliacoes' : home
+                          : null
+                  if (!to) return soon()
+                  setOpen(false)
+                  navigate(to)
+                }}
+                className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-[16px] active:bg-neutral-100">
+                <AnyIcon icon={m.icon} className="size-5 text-neutral-500" />
+                {m.label}
+              </button>
+            ))}
+            <button type="button" onClick={soon} className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-[16px] text-red-600 active:bg-red-50">
+              <HugeiconsIcon icon={Logout01Icon} strokeWidth={1.8} className="size-5" />
+              Sair
+            </button>
+          </nav>
+          <MadeWithGinga className="pt-2 pb-4" />
+        </DrawerContent>
+      </Drawer>
+    </>
+  )
+}
+
+/** Página carregando: branco, a barra de progresso azul do navegador correndo no alto e um indicador discreto no meio. */
+function PageLoading({ chrome }: { chrome: boolean }) {
+  return (
+    <div className="absolute inset-x-0 bottom-0 z-40 flex items-center justify-center bg-background" style={{ top: chrome ? 'calc(var(--safe-top) + 61px)' : 0 }} aria-label="Carregando">
+      <span
+        className="absolute left-0 h-[3px] origin-left animate-[page-progress_650ms_ease-out_forwards]"
+        style={{ top: chrome ? 0 : 'var(--safe-top)', width: '100%', backgroundColor: chrome ? '#1A73E8' : '#0A84FF' }}
+      />
+      <HugeiconsIcon icon={Loading03Icon} strokeWidth={2} className="size-6 animate-spin text-neutral-400" />
+    </div>
+  )
+}
+
+/** Barra do Safari no iPhone (iOS 26 em diante, layout compacto): voltar, o endereço numa pílula e o "...". */
+function SafariBar({ host, canGoBack, onBack }: { host: string; canGoBack: boolean; onBack: () => void }) {
+  const glass = { backgroundColor: SAFARI.glass, boxShadow: `0 0 0 0.5px ${SAFARI.line}, 0 6px 20px rgba(0,0,0,0.08)` }
+  return (
+    <div className="-mx-2 flex items-center gap-2" style={{ fontFamily: 'var(--font-ios)' }}>
+      <button
+        type="button"
+        aria-label="Voltar"
+        onClick={canGoBack ? onBack : undefined}
+        className="flex size-12 shrink-0 items-center justify-center rounded-full backdrop-blur-md backdrop-saturate-150 [transform:translateZ(0)]"
+        style={{ ...glass, color: canGoBack ? SAFARI.label : SAFARI.off }}
+      >
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
+          <path d="M15 4.5 7.5 12l7.5 7.5" {...stroke} strokeWidth={2.2} />
+        </svg>
+      </button>
+      <div className="flex h-12 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-full px-4 backdrop-blur-md backdrop-saturate-150 [transform:translateZ(0)]" style={{ ...glass, color: SAFARI.label }} aria-hidden>
+        <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden>
+          <rect x="4" y="5" width="16" height="14" rx="3" {...stroke} strokeWidth={1.7} />
+          <path d="M8 10h8M8 14h5" {...stroke} strokeWidth={1.7} />
+        </svg>
+        <span className="truncate text-[17px]">{host}</span>
+      </div>
+      <span className="flex size-12 shrink-0 items-center justify-center rounded-full backdrop-blur-md backdrop-saturate-150 [transform:translateZ(0)]" style={{ ...glass, color: SAFARI.label }} aria-hidden>
+        <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden>
+          <circle cx="6" cy="12" r="1.7" fill="currentColor" />
+          <circle cx="12" cy="12" r="1.7" fill="currentColor" />
+          <circle cx="18" cy="12" r="1.7" fill="currentColor" />
+        </svg>
+      </span>
+    </div>
+  )
+}
+
+/** Barra do Chrome no Android, em cima: início, o endereço na pílula, as abas e o menu. */
+function ChromeToolbar({ url, tint, line }: { url: string; tint: string; line: string }) {
+  return (
+    <div
+      className="z-10 flex shrink-0 items-center gap-1 px-2 pb-2"
+      style={{ paddingTop: 'calc(var(--safe-top) + 4px)', backgroundColor: tint, borderBottom: `1px solid ${line}`, color: CHROME.secondary, fontFamily: 'var(--font-android)' }}
+      aria-hidden
+    >
+      <span className="flex size-10 items-center justify-center">
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <path d="M4 11.2 12 4.5l8 6.7V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z" {...stroke} strokeWidth={1.8} />
+        </svg>
+      </span>
+      <div className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-full px-4" style={{ backgroundColor: CHROME.omnibox }}>
+        <svg viewBox="0 0 24 24" width="18" height="18" className="shrink-0">
+          <path d="M4 7h9M17 7h3M4 17h3M11 17h9" {...stroke} strokeWidth={1.8} />
+          <circle cx="15" cy="7" r="2" {...stroke} strokeWidth={1.8} />
+          <circle cx="9" cy="17" r="2" {...stroke} strokeWidth={1.8} />
+        </svg>
+        <span className="truncate text-[16px]" style={{ color: CHROME.label }}>
+          {url}
         </span>
       </div>
+      <span className="flex size-10 items-center justify-center">
+        <span className="flex size-[22px] items-center justify-center rounded-[5px] border-2 text-[11px] font-bold" style={{ borderColor: CHROME.secondary }}>
+          1
+        </span>
+      </span>
+      <span className="flex size-10 items-center justify-center">
+        <svg viewBox="0 0 24 24" width="22" height="22">
+          <circle cx="12" cy="5.5" r="1.8" fill="currentColor" />
+          <circle cx="12" cy="12" r="1.8" fill="currentColor" />
+          <circle cx="12" cy="18.5" r="1.8" fill="currentColor" />
+        </svg>
+      </span>
     </div>
+  )
+}
+
+/**
+ * Gesto de voltar do Android: arrastar da borda esquerda para dentro. Aparece a seta num círculo, como no sistema;
+ * soltou depois de 64 px, volta (para a página anterior ou, na primeira, para o WhatsApp).
+ */
+function EdgeBack({ onBack }: { onBack?: () => void }) {
+  const [dx, setDx] = useState<number | null>(null)
+  const start = useRef(0)
+  if (!onBack) return null
+  const ready = (dx ?? 0) > 64
+  return (
+    <>
+      <div
+        aria-hidden
+        className="absolute inset-y-0 left-0 z-30 w-4 touch-none"
+        onPointerDown={(e) => {
+          start.current = e.clientX
+          setDx(0)
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={(e) => dx !== null && setDx(Math.max(0, e.clientX - start.current))}
+        onPointerUp={() => {
+          if (ready) onBack()
+          setDx(null)
+        }}
+        onPointerCancel={() => setDx(null)}
+      />
+      {dx !== null && dx > 4 && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-0 z-30 flex size-10 -translate-y-1/2 items-center justify-center rounded-full bg-[#1F1F1F] text-white transition-opacity"
+          style={{ transform: `translate(${Math.min(dx, 90) / 2 - 8}px, -50%)`, opacity: ready ? 1 : 0.6 }}
+        >
+          <svg viewBox="0 0 24 24" width="20" height="20">
+            <path d="M15 5 8 12l7 7" {...stroke} strokeWidth={2.4} />
+          </svg>
+        </span>
+      )}
+    </>
+  )
+}
+
+/**
+ * Assinatura do produto, discreta (o site é do clube, white label): "Tecnologia Ginga IA" num badge cinza, sem logo e
+ * sem a cor do clube. Só no rodapé do menu, não clicável.
+ * O nome vem de PRODUCT_NAME (data.ts), provisório até janeiro.
+ */
+export function MadeWithGinga({ className }: { className?: string }) {
+  return (
+    <p className={cn('flex justify-center', className)}>
+      <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-700">Tecnologia {PRODUCT_NAME}</span>
+    </p>
   )
 }
 
@@ -146,25 +518,35 @@ export function WebScreen({
 export function SectionTitle({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <div className="flex items-baseline justify-between gap-2">
-      <h2 className="font-heading text-base font-semibold">{children}</h2>
-      {aside && <span className="text-sm text-muted-foreground">{aside}</span>}
+      <h2 className="min-w-0 truncate font-heading text-[17px] font-semibold">{children}</h2>
+      {aside && <span className="shrink-0 text-sm whitespace-nowrap text-muted-foreground">{aside}</span>}
     </div>
   )
 }
 
 /** Cabeçalho das páginas: linha de contexto pequena e o título. */
-export function PageHeader({ over, title, sub }: { over: string; title: string; sub?: ReactNode }) {
+export function PageHeader({ over, title, sub, media }: { over?: string; title: ReactNode; sub?: ReactNode; media?: ReactNode }) {
+  // Com `media` (a foto do atleta), a foto fica à esquerda e as três linhas (contexto, título, apoio) numa coluna só,
+  // alinhada à esquerda e centralizada na vertical com a foto.
+  if (media)
+    return (
+      <header className="flex items-center gap-4">
+        {media}
+        <div className="flex min-w-0 flex-col gap-0.5">
+          {/* Contexto (turma · posição) sem a cor do clube: o peso da fonte separa do nome. */}
+          {over && <p className="truncate text-sm font-semibold text-neutral-700">{over}</p>}
+          <h1 className="font-heading text-[26px] leading-tight font-bold tracking-tight">{title}</h1>
+          {sub && <p className="truncate text-sm text-muted-foreground">{sub}</p>}
+        </div>
+      </header>
+    )
   return (
     <header className="flex flex-col gap-1">
-      {/* A marca do Ginga (bola amarela no verde) antes da linha de contexto. */}
-      <p className="flex items-center gap-2 text-sm text-muted-foreground">
-        <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-primary text-highlight" aria-hidden>
-          <HugeiconsIcon icon={FootballIcon} strokeWidth={2} className="size-3.5" />
-        </span>
-        {over}
-      </p>
-      <h1 className="font-heading text-2xl font-semibold tracking-tight">{title}</h1>
-      {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
+      {over && <p className="truncate text-sm font-medium text-brand-800">{over}</p>}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h1 className="font-heading text-[26px] leading-tight font-bold tracking-tight">{title}</h1>
+        {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
+      </div>
     </header>
   )
 }

@@ -1,0 +1,115 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 3,
+    "atitude": 5
+  },
+  "notasDo2oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 4,
+    "coragem": 4,
+    "atitude": 5
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "atitude",
+      "texto": "Primeiro a chegar, organizou os coletes sozinho."
+    },
+    {
+      "data": "29/08",
+      "criterio": "posicionamento",
+      "texto": "Fechou bem o meio, cobrindo os dois zagueiros."
+    },
+    {
+      "data": "10/09",
+      "criterio": "passe",
+      "texto": "Errou muitos passes de primeira, mas não se escondeu."
+    },
+    {
+      "data": "21/09",
+      "criterio": "coragem",
+      "texto": "Ganhou quase todas as divididas pelo chão."
+    },
+    {
+      "data": "02/10",
+      "criterio": "decisao",
+      "texto": "Inverteu o jogo na hora certa duas vezes."
+    },
+    {
+      "data": "13/10",
+      "criterio": "passe",
+      "texto": "Passe curto mais seguro, girou o jogo bem."
+    },
+    {
+      "data": "25/10",
+      "criterio": "atitude",
+      "texto": "Cobrou os colegas com calma depois do gol sofrido."
+    },
+    {
+      "data": "05/11",
+      "criterio": "posicionamento",
+      "texto": "Protegeu a área no escanteio contra sem precisar de aviso."
+    },
+    {
+      "data": "16/11",
+      "criterio": "decisao",
+      "texto": "Arriscou passe vertical difícil e perdeu a bola na saída."
+    },
+    {
+      "data": "28/11",
+      "criterio": "coragem",
+      "texto": "Não fugiu do choque com o atacante mais alto."
+    },
+    {
+      "data": "09/12",
+      "criterio": "passe",
+      "texto": "Errou passes de primeira de novo, mas continuou pedindo a bola."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "O passe curto evoluiu ao longo do semestre, mas o passe de primeira ainda falha. Ele não se esconde: continua pedindo a bola mesmo errando.",
+      "deOndeSaiu": [
+        "10/09",
+        "13/10",
+        "09/12"
+      ]
+    },
+    "decisao": {
+      "texto": "Inverte o jogo na hora certa. Às vezes arrisca o passe vertical difícil na saída e perde a bola.",
+      "deOndeSaiu": [
+        "02/10",
+        "16/11"
+      ]
+    },
+    "posicionamento": {
+      "texto": "Fecha bem o meio, faz a cobertura dos zagueiros e protege a área sem precisar de aviso.",
+      "deOndeSaiu": [
+        "29/08",
+        "05/11"
+      ]
+    },
+    "coragem": {
+      "texto": "Ganha as divididas pelo chão e não foge do choque, mesmo contra atacantes maiores.",
+      "deOndeSaiu": [
+        "21/09",
+        "28/11"
+      ]
+    },
+    "atitude": {
+      "texto": "É uma liderança: chega primeiro, organiza o material e cobra os colegas com calma.",
+      "deOndeSaiu": [
+        "18/08",
+        "25/10"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Comece pela liderança: é o que o grupo mais valoriza nele.",
+    "Ponto a trabalhar: o passe de primeira, com repetição no treino."
+  ]
+}

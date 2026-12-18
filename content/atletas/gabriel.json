@@ -1,0 +1,77 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 2,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 3,
+    "atitude": 4
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "posicionamento",
+      "texto": "Bem na sobra, corrigiu o erro do lateral."
+    },
+    {
+      "data": "08/09",
+      "criterio": "passe",
+      "texto": "Saída de bola nervosa, errou dois passes curtos."
+    },
+    {
+      "data": "29/09",
+      "criterio": "coragem",
+      "texto": "Firme no corpo a corpo com o centroavante."
+    },
+    {
+      "data": "21/10",
+      "criterio": "decisao",
+      "texto": "Deu o carrinho quando bastava acompanhar."
+    },
+    {
+      "data": "11/11",
+      "criterio": "atitude",
+      "texto": "Incentivou o Samuel depois do gol sofrido."
+    },
+    {
+      "data": "02/12",
+      "criterio": "passe",
+      "texto": "Mais calmo com a bola, saiu jogando pelo chão."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "A saída de bola era nervosa no começo do semestre. No fim, saía jogando pelo chão com mais calma.",
+      "deOndeSaiu": [
+        "08/09",
+        "02/12"
+      ]
+    },
+    "decisao": {
+      "texto": "Às vezes dá o carrinho quando bastava acompanhar.",
+      "deOndeSaiu": [
+        "21/10"
+      ]
+    },
+    "posicionamento": {
+      "texto": "Faz bem a sobra e corrige o erro dos companheiros.",
+      "deOndeSaiu": [
+        "18/08"
+      ]
+    },
+    "coragem": {
+      "texto": "Firme no corpo a corpo com o centroavante.",
+      "deOndeSaiu": [
+        "29/09"
+      ]
+    },
+    "atitude": {
+      "texto": "Incentiva os colegas depois de um gol sofrido.",
+      "deOndeSaiu": [
+        "11/11"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Elogie a evolução com a bola nos pés."
+  ]
+}

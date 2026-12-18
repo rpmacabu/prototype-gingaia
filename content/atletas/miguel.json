@@ -1,0 +1,109 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 2,
+    "posicionamento": 3,
+    "coragem": 3,
+    "atitude": 3
+  },
+  "notasDo2oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 4,
+    "coragem": 3,
+    "atitude": 3
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "decisao",
+      "texto": "Chutou de longe em vez de tocar para o companheiro livre."
+    },
+    {
+      "data": "31/08",
+      "criterio": "posicionamento",
+      "texto": "Boa movimentação entre os zagueiros, sempre como opção."
+    },
+    {
+      "data": "12/09",
+      "criterio": "passe",
+      "texto": "Domínio orientado bonito antes do gol."
+    },
+    {
+      "data": "25/09",
+      "criterio": "coragem",
+      "texto": "Não desistiu do lance mesmo derrubado duas vezes."
+    },
+    {
+      "data": "07/10",
+      "criterio": "decisao",
+      "texto": "Viu o Enzo livre e serviu em vez de finalizar."
+    },
+    {
+      "data": "20/10",
+      "criterio": "atitude",
+      "texto": "Reclamou muito do juiz no jogo-treino."
+    },
+    {
+      "data": "01/11",
+      "criterio": "posicionamento",
+      "texto": "Pressionou a saída do goleiro e forçou o erro."
+    },
+    {
+      "data": "14/11",
+      "criterio": "atitude",
+      "texto": "Pediu desculpas ao grupo pela reclamação da semana passada."
+    },
+    {
+      "data": "26/11",
+      "criterio": "passe",
+      "texto": "Tabela curta com o Theo Lima funcionando bem."
+    },
+    {
+      "data": "09/12",
+      "criterio": "decisao",
+      "texto": "Finalizou rápido na primeira chance, sem enfeitar."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "Tem domínio orientado e faz bem a tabela curta com os meias.",
+      "deOndeSaiu": [
+        "12/09",
+        "26/11"
+      ]
+    },
+    "decisao": {
+      "texto": "No começo do semestre chutava de longe em vez de tocar. Passou a enxergar o companheiro livre e a finalizar rápido.",
+      "deOndeSaiu": [
+        "18/08",
+        "07/10",
+        "09/12"
+      ]
+    },
+    "posicionamento": {
+      "texto": "Se movimenta bem entre os zagueiros e pressiona a saída do goleiro.",
+      "deOndeSaiu": [
+        "31/08",
+        "01/11"
+      ]
+    },
+    "coragem": {
+      "texto": "Não desiste do lance, mesmo quando é derrubado.",
+      "deOndeSaiu": [
+        "25/09"
+      ]
+    },
+    "atitude": {
+      "texto": "Reclamou do juiz em outubro e, na semana seguinte, pediu desculpas ao grupo.",
+      "deOndeSaiu": [
+        "20/10",
+        "14/11"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Elogie a decisão de servir o companheiro.",
+    "Conversa sobre controle emocional: a atitude dele depois da reclamação foi madura."
+  ]
+}

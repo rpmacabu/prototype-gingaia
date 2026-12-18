@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
-import { ATHLETES, AUDIO_SPLIT, CRITERIA, TASKS, type CriterionId, type Grade, type TaskId } from './data'
+import { ATHLETES, AUDIO_SPLIT, CRITERIA, EVALS, TASKS, type CriterionId, type Grade, type TaskId } from './data'
+import { hasHomeClub } from './club'
 
 export type TaskStatus = 'feita' | 'pulada'
 
@@ -26,8 +27,6 @@ export type Msg = {
   items?: { title: string; text: string }[]
   /** Áudio da pessoa: duração em segundos. */
   audio?: number
-  /** Arquivo do áudio, em public/ (só o áudio antigo da conversa tem; os gravados no teste tocam sem som). */
-  audioSrc?: string
   /** Áudio já transcrito e apagado. */
   transcribed?: boolean
   /** Botões de resposta. Depois de tocar um, os outros somem e o escolhido fica marcado. */
@@ -53,9 +52,9 @@ type State = {
   audioStep: 'idle' | 'which' | 'confirm' | 'fix' | 'done'
   reviews: Record<string, ReviewStatus>
   consent: Record<string, boolean>
-  /** Avaliação do Theo A.: conceito e texto editado de cada critério. */
-  grades: Partial<Record<CriterionId, Grade>>
-  edits: Partial<Record<CriterionId, string>>
+  /** Avaliações em andamento, por atleta: nota e texto editado de cada critério. */
+  grades: Record<string, Partial<Record<CriterionId, Grade>>>
+  edits: Record<string, Partial<Record<CriterionId, string>>>
   /** A família abriu a devolutiva. */
   familyRead: boolean
   /** Tarefa do teste na tela (índice em TASKS; igual ao total = todas encerradas). Uma por vez, na ordem fixa. */
@@ -77,28 +76,33 @@ const coachHistory = (): Msg[] => [
     from: 'bot',
     day: '3 de agosto',
     time: '09:12',
-    text: 'Oi, Marcos! Sou o Ginga, do Serra Azul FC. Depois do treino, me mande um áudio falando dos atletas que você quiser. Eu separo por atleta e guardo na ficha de cada um, nos critérios do clube. O áudio é apagado assim que eu transcrevo.',
+    text: 'Oi, Marcos! Sou o Ginga, do {clube}. Depois do treino, me mande um áudio falando dos atletas que você quiser. Eu separo por atleta e guardo na ficha de cada um, nos critérios do clube. O áudio é apagado assim que eu transcrevo.',
   }),
   // Voz sintética (say, voz Reed pt-BR), lendo as observações do treino de 9/12. Não é voz de ninguém.
-  m({ from: 'me', day: '9 de dezembro', time: '19:02', audio: 41, audioSrc: 'audio/marcos-09-12.m4a', transcribed: true }),
+  // Duas trocas no meio do semestre (os registros delas existem no content/), para a conversa mostrar uso regular.
+  m({ from: 'me', day: '18 de novembro', time: '18:47', audio: 28, transcribed: true }),
+  m({ from: 'bot', time: '18:47', text: 'Guardei 3 registros: Lucas, Theo Lima e Heitor. O áudio foi apagado, ficou só o texto.' }),
+  m({ from: 'me', day: '2 de dezembro', time: '19:10', audio: 33, transcribed: true }),
+  m({ from: 'bot', time: '19:10', text: 'Guardei 3 registros: Gael, Gabriel e Bernardo. O áudio foi apagado, ficou só o texto.' }),
+  m({ from: 'me', day: '9 de dezembro', time: '19:02', audio: 41, transcribed: true }),
   m({
     from: 'bot',
     time: '19:02',
-    text: 'Guardei 4 registros: Theo A., Miguel, Enzo e Davi. O áudio foi apagado, ficou só o texto.',
-    link: { title: 'Sub-11 · Serra Azul FC', sub: 'Turma e fichas dos atletas', path: '/turma', label: 'Abrir turma' },
+    text: 'Guardei 4 registros: Theo Almeida, Miguel, Enzo e Davi. O áudio foi apagado, ficou só o texto.',
+    link: { title: 'Sub-11 · {clube}', sub: 'Turma e fichas dos atletas', path: '/turma', label: 'Ver a Sub-11' },
   }),
 ]
 
 const reminder = (): Msg =>
   m({
     from: 'bot',
-    day: 'Quinta, 17 de dezembro',
+    day: 'Hoje',
     time: '16:30',
     items: [
-      { title: 'Treino do Sub-11 hoje, 17h30', text: 'Do último treino: Davi (passe de primeira) e Theo A. (dividida pelo alto).' },
+      { title: 'Treino do Sub-11 hoje, 17h30', text: 'Do último treino (09/12): Davi (passe de primeira) e Theo Almeida (dividida pelo alto).' },
       { title: 'Sem nenhum registro há mais de 3 semanas', text: 'Heitor (27 dias), Samuel (24 dias) e Benício (22 dias).' },
     ],
-    link: { title: 'Sub-11 · Serra Azul FC', sub: 'Turma e fichas dos atletas', path: '/turma', label: 'Abrir turma' },
+    link: { title: 'Sub-11 · {clube}', sub: 'Pendências e turmas', path: '/hoje', label: 'Abrir o Ginga' },
   })
 
 const reviewCall = (): Msg =>
@@ -107,7 +111,7 @@ const reviewCall = (): Msg =>
     day: 'Hoje',
     time: '10:15',
     text: 'Fim de semestre! Os rascunhos das avaliações do Sub-11 estão prontos, no modelo do clube, montados a partir dos seus registros. A coordenação pediu até sexta, 18/12. A nota de cada critério é você quem dá.',
-    link: { title: 'Avaliações do semestre', sub: 'Sub-11 · 16 atletas', path: '/turma/avaliacoes', label: 'Abrir avaliações' },
+    link: { title: 'Avaliações do semestre', sub: 'Sub-11 · 16 atletas', path: '/turma/avaliacoes', label: 'Ver avaliações' },
   })
 
 // Primeira mensagem do clube para a família: modelo aprovado (template) do WhatsApp, com botões de resposta de até 25 caracteres.
@@ -116,7 +120,7 @@ const consentAsk = (): Msg =>
     from: 'bot',
     day: 'Hoje',
     time: '11:40',
-    text: 'Olá, Paula! Aqui é o Serra Azul FC. Os treinadores do Theo registram por aqui o que observam nos treinos, e no fim do semestre você recebe uma avaliação dele. Para isso precisamos da sua autorização, porque o Theo é menor de idade.\n\nO que guardamos: só o texto das observações dos treinadores. Nada de áudio, vídeo ou foto.\nQuem vê: o treinador, a coordenação do clube e você.\nVocê pode pedir para apagar tudo quando quiser.',
+    text: 'Olá, Paula! Aqui é o {clube}. Os treinadores do Theo registram por aqui o que observam nos treinos, e no fim do semestre você recebe uma avaliação dele. Para isso precisamos da sua autorização, porque o Theo é menor de idade.\n\nO que guardamos: só o texto das observações dos treinadores. Nada de áudio, vídeo ou foto.\nQuem vê: o treinador, a coordenação do clube e você.\nVocê pode pedir para apagar tudo quando quiser.',
     choices: [
       { id: 'autorizo', label: 'Autorizo' },
       { id: 'saber', label: 'Quero entender melhor' },
@@ -129,11 +133,11 @@ const baseConsent = (): Record<string, boolean> => Object.fromEntries(ATHLETES.m
 
 /** Conceitos que o treinador deu ao Theo A. (estado de partida da tarefa 4 em diante). */
 const THEO_GRADES: Record<CriterionId, Grade> = {
-  passe: 6,
-  decisao: 6,
-  posicionamento: 8,
-  coragem: 4,
-  atitude: 9,
+  passe: 3,
+  decisao: 3,
+  posicionamento: 4,
+  coragem: 2,
+  atitude: 5,
 }
 
 const initial = (run = 0): State => ({
@@ -156,9 +160,11 @@ const initial = (run = 0): State => ({
   run,
 })
 
-/** Provisório: pula a tela de boas-vindas e abre direto no modo livre (para não clicar em "Ver protótipo" toda hora). Volte para false antes de publicar. */
-const SKIP_WELCOME = true
-const start = (run?: number): State => (SKIP_WELCOME ? { ...initial(run), introDone: true, freeMode: true } : initial(run))
+/**
+ * Primeira visita: a tela inicial, onde a pessoa escolhe o clube. Nas próximas (o clube fica guardado no navegador), o
+ * app abre direto no modo livre, sem clicar em "Ver protótipo". O "Voltar ao início" sempre volta para a tela inicial.
+ */
+const start = (run?: number): State => (hasHomeClub() ? { ...initial(run), introDone: true, freeMode: true } : initial(run))
 
 let state = start()
 const listeners = new Set<() => void>()
@@ -193,7 +199,7 @@ const clearTimers = () => {
 
 const now = () => (state.taskIndex === 1 ? '16:31' : state.taskIndex === 2 ? '10:16' : '19:04')
 
-const theoName = (pick: string | null) => (pick === 'theo-l' ? 'Theo L.' : 'Theo A.')
+const theoName = (pick: string | null) => (pick === 'theo-l' ? 'Theo Lima' : 'Theo Almeida')
 const splitItems = (pick: string | null) =>
   AUDIO_SPLIT.map((s) => ({
     title: s.athlete === 'theo' ? theoName(pick) : ATHLETES.find((x) => x.id === s.athlete)!.name,
@@ -204,7 +210,7 @@ const savedMsg = (): Omit<Msg, 'id'> => ({
   from: 'bot',
   time: now(),
   text: 'Pronto! Guardei 3 registros, um na ficha de cada atleta. O áudio foi apagado, ficou só o texto.',
-  link: { title: 'Sub-11 · Serra Azul FC', sub: 'Turma e fichas dos atletas', path: '/turma', label: 'Abrir turma' },
+  link: { title: 'Registros de hoje', sub: 'Os 3 atletas, um por ficha', path: '/turma?filtro=hoje', label: 'Ver registros' },
 })
 
 export const store = {
@@ -215,7 +221,9 @@ export const store = {
    * ajusta e guarda.
    */
   send(kind: { audio: number } | { text: string }) {
-    const mine = m({ from: 'me', time: now(), ...('audio' in kind ? { audio: kind.audio } : { text: kind.text }) })
+    // A primeira mensagem de hoje leva o separador "Hoje" (sem ele, ela ficaria debaixo do "9 de dezembro").
+    const day = state.coachChat.some((x) => x.day === 'Hoje') ? undefined : 'Hoje'
+    const mine = m({ from: 'me', time: now(), day, ...('audio' in kind ? { audio: kind.audio } : { text: kind.text }) })
     set({ coachChat: [...state.coachChat, mine] })
     const markTranscribed = () =>
       set({ coachChat: state.coachChat.map((x) => (x.id === mine.id && x.audio ? { ...x, transcribed: true } : x)) })
@@ -232,10 +240,10 @@ export const store = {
       {
         from: 'bot',
         time: now(),
-        text: 'Tenho dois Theo no Sub-11. De qual você falou?',
+        text: 'Tenho dois Theo no Sub-11: o Theo Almeida, zagueiro, e o Theo Lima, meia. De qual você falou?',
         choices: [
-          { id: 'theo-a', label: 'Theo A. · zagueiro' },
-          { id: 'theo-l', label: 'Theo L. · meia' },
+          { id: 'theo-a', label: 'Theo Almeida' },
+          { id: 'theo-l', label: 'Theo Lima' },
         ],
       },
     ])
@@ -325,11 +333,11 @@ export const store = {
     })
   },
 
-  setGrade(c: CriterionId, g: Grade) {
-    set({ grades: { ...state.grades, [c]: g } })
+  setGrade(athlete: string, c: CriterionId, g: Grade) {
+    set({ grades: { ...state.grades, [athlete]: { ...state.grades[athlete], [c]: g } } })
   },
-  setEdit(c: CriterionId, text: string) {
-    set({ edits: { ...state.edits, [c]: text } })
+  setEdit(athlete: string, c: CriterionId, text: string) {
+    set({ edits: { ...state.edits, [athlete]: { ...state.edits[athlete], [c]: text } } })
   },
   /** O treinador fecha a avaliação e manda para a coordenação. */
   approve(athlete: string) {
@@ -386,7 +394,7 @@ export const store = {
     if (task.id === 'lembrete') patch.coachChat = [...fresh.coachChat, reminder()]
     if (task.id === 'avaliar') patch.coachChat = [...fresh.coachChat, reviewCall()]
     if (task.id === 'liberar' || task.id === 'familia') {
-      patch.grades = { ...THEO_GRADES }
+      patch.grades = { 'theo-a': { ...THEO_GRADES } }
       patch.reviews = { ...fresh.reviews, 'theo-a': task.id === 'liberar' ? 'aprovada' : 'aguardando-familia' }
     }
     set({ ...patch, taskStarted: true })
@@ -412,7 +420,7 @@ export const store = {
   },
   reset() {
     clearTimers()
-    state = start(state.run + 1)
+    state = initial(state.run + 1)
     listeners.forEach((l) => l())
   },
 }
@@ -428,4 +436,7 @@ export const notesCount = (s: State, athlete: string) =>
 export const lastDays = (s: State, athlete: string) =>
   s.newNotes.some((n) => n.athlete === athlete) ? 0 : (ATHLETES.find((x) => x.id === athlete)?.lastDays ?? 0)
 
-export const missingGrades = (s: State) => CRITERIA.filter((c) => !s.grades[c.id])
+export const missingGrades = (s: State, athlete: string) => CRITERIA.filter((c) => !s.grades[athlete]?.[c.id])
+
+/** Nota de um critério: a dada agora no protótipo ou, nas avaliações já fechadas no conteúdo, a do treinador. */
+export const gradeOf = (s: State, athlete: string, c: CriterionId): Grade | undefined => s.grades[athlete]?.[c] ?? EVALS[athlete]?.final?.[c]

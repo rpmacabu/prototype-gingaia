@@ -1,0 +1,70 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 3,
+    "atitude": 3
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "posicionamento",
+      "texto": "Atento na marcação do ponta, não deixou cruzar."
+    },
+    {
+      "data": "13/09",
+      "criterio": "passe",
+      "texto": "Passe para trás perigoso, quase gol contra."
+    },
+    {
+      "data": "09/10",
+      "criterio": "atitude",
+      "texto": "Faltou dois treinos seguidos sem avisar."
+    },
+    {
+      "data": "04/11",
+      "criterio": "coragem",
+      "texto": "Entrou forte e ganhou a bola na lateral."
+    },
+    {
+      "data": "30/11",
+      "criterio": "passe",
+      "texto": "Passe mais simples e seguro, sem arriscar perto da área."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "Em setembro arriscou um passe para trás perigoso. No fim do semestre já jogava mais simples perto da área.",
+      "deOndeSaiu": [
+        "13/09",
+        "30/11"
+      ]
+    },
+    "decisao": {
+      "texto": "Nenhum registro neste critério no semestre. Vale observar no próximo.",
+      "deOndeSaiu": []
+    },
+    "posicionamento": {
+      "texto": "Marca bem o ponta e não deixa cruzar.",
+      "deOndeSaiu": [
+        "18/08"
+      ]
+    },
+    "coragem": {
+      "texto": "Entra forte na lateral e ganha a bola.",
+      "deOndeSaiu": [
+        "04/11"
+      ]
+    },
+    "atitude": {
+      "texto": "Faltou dois treinos seguidos sem avisar em outubro.",
+      "deOndeSaiu": [
+        "09/10"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Pergunte à família sobre as faltas de outubro."
+  ]
+}

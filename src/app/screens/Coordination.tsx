@@ -1,14 +1,16 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { HugeiconsIcon } from '@hugeicons/react'
-import { ArrowRight01Icon } from '@hugeicons/core-free-icons'
+import { ChevronRight } from 'lucide-react'
+
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Drawer, DrawerClose, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 import { showToast } from '../components/toast'
 import { PageHeader, SectionTitle, WebScreen } from '../components/web'
-import { ATHLETES, CLUB, COACH, COORDINATOR, COVERAGE, TEAM } from '../data'
+import { ATHLETES, COACH, COORDINATOR, COVERAGE, TEAM } from '../data'
 import { store, useStore } from '../store'
+import { AthleteAvatar } from '../components/athlete-avatar'
 
 /**
  * Painel da coordenação (no produto, no computador; aqui, no celular para o teste). Cobertura de registros por turma e
@@ -20,6 +22,8 @@ export function CoordinationScreen() {
   const s = useStore()
   const [picked, setPicked] = useState<string[]>([])
   const [confirm, setConfirm] = useState(false)
+  // Tocou em Liberar sem marcar nenhuma: o card das prontas ganha destaque e o aviso (em vez de botão desabilitado).
+  const [tried, setTried] = useState(false)
 
   const ready = ATHLETES.filter((x) => s.reviews[x.id] === 'aprovada')
   const withCoach = ATHLETES.filter((x) => s.reviews[x.id] === 'rascunho')
@@ -29,6 +33,15 @@ export function CoordinationScreen() {
   const waiting = sel.filter((id) => !s.consent[id])
   const allOn = ready.length > 0 && sel.length === ready.length
 
+  const ask = () => {
+    if (sel.length === 0) {
+      setTried(true)
+      document.querySelector('[data-ready-list]')?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+    setConfirm(true)
+  }
+
   const release = () => {
     store.release(sel)
     setConfirm(false)
@@ -37,8 +50,23 @@ export function CoordinationScreen() {
   }
 
   return (
-    <WebScreen url="ginga.app/serra-azul/coordenacao" close={false}>
-      <PageHeader over={`${CLUB} · coordenação da base`} title={`Olá, ${COORDINATOR}`} />
+    <WebScreen
+      path="coordenacao"
+      fromApp={false}
+      // Liberar fica sempre à vista, preso embaixo, enquanto houver avaliação pronta. Nunca desabilitado: sem nenhuma
+      // marcada, o toque mostra o que falta.
+      footer={
+        ready.length > 0 ? (
+          <>
+            <Button size="lg" onClick={ask}>
+              {sel.length ? `Liberar para as famílias (${sel.length})` : 'Liberar para as famílias'}
+            </Button>
+            {tried && sel.length === 0 && <p className="text-center text-sm font-medium text-red-600">Marque as avaliações que quer liberar</p>}
+          </>
+        ) : undefined
+      }
+    >
+      <PageHeader over="Coordenação da base" title={`Olá, ${COORDINATOR}`} />
 
       <section className="flex flex-col gap-3">
         <SectionTitle aside="últimas 3 semanas">Atletas com registro</SectionTitle>
@@ -53,7 +81,7 @@ export function CoordinationScreen() {
                   {t.covered} de {t.athletes}
                 </span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+              <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
                 <div className="h-full rounded-full bg-primary" style={{ width: `${(t.covered / t.athletes) * 100}%` }} />
               </div>
             </li>
@@ -69,7 +97,7 @@ export function CoordinationScreen() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-1 rounded-2xl border p-2">
+        <div data-ready-list className={cn('flex flex-col gap-1 rounded-2xl border p-2 transition-colors', tried && sel.length === 0 && 'border-red-400 bg-red-50/60')}>
           <div className="flex items-center justify-between px-2 pt-1 pb-2">
             <span className="text-sm font-medium">Prontas para as famílias ({ready.length})</span>
             {ready.length > 0 && (
@@ -84,57 +112,50 @@ export function CoordinationScreen() {
               <Checkbox
                 checked={sel.includes(x.id)}
                 onCheckedChange={(on) => setPicked(on ? [...sel, x.id] : sel.filter((y) => y !== x.id))}
-                aria-label={`Marcar ${x.name}`}
+                aria-label={`Marcar ${x.fullName}`}
               />
+              <AthleteAvatar athlete={x} />
               <button
                 type="button"
                 className="flex min-w-0 flex-1 flex-col text-left"
-                onClick={() =>
-                  x.id === 'theo-a' ? navigate('/avaliacao/theo-a') : setPicked(sel.includes(x.id) ? sel.filter((y) => y !== x.id) : [...sel, x.id])
-                }
+                onClick={() => setPicked(sel.includes(x.id) ? sel.filter((y) => y !== x.id) : [...sel, x.id])}
               >
-                <span className="font-medium">{x.name}</span>
-                <span className="text-sm text-muted-foreground">{s.consent[x.id] ? 'Família já autorizou' : 'Família ainda não autorizou'}</span>
+                <span className="font-medium">{x.fullName}</span>
+                <span className={cn('text-sm', s.consent[x.id] ? 'text-green-700' : 'text-yellow-800')}>{s.consent[x.id] ? 'Família já autorizou' : 'Família ainda não autorizou'}</span>
               </button>
-              {x.id === 'theo-a' && (
-                <button type="button" aria-label="Ver avaliação" onClick={() => navigate('/avaliacao/theo-a')} className="p-1 text-muted-foreground">
-                  <HugeiconsIcon icon={ArrowRight01Icon} strokeWidth={2} className="size-4" />
-                </button>
-              )}
+              {/* Ver a avaliação antes de liberar (marcar fica no quadrado e no nome). */}
+              <button type="button" aria-label={`Ver a avaliação de ${x.fullName}`} onClick={() => navigate(`/avaliacao/${x.id}`)} className="p-1 text-muted-foreground">
+                <ChevronRight strokeWidth={1.75} className="size-4" />
+              </button>
             </div>
           ))}
-          {ready.length > 0 && (
-            <Button size="lg" className="m-1 mt-2" disabled={sel.length === 0} onClick={() => setConfirm(true)}>
-              {sel.length ? `Liberar para as famílias (${sel.length})` : 'Liberar para as famílias'}
-            </Button>
-          )}
         </div>
 
-        <div className="flex flex-col gap-2 rounded-2xl border p-4">
+        <div className="flex flex-col gap-2 rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
           <span className="text-sm font-medium">Com o treinador ({withCoach.length})</span>
-          <p className="text-sm text-muted-foreground">{withCoach.map((x) => x.name).join(', ')}</p>
+          <p className="text-sm text-muted-foreground">{withCoach.map((x) => x.fullName).join(', ')}</p>
           <Button variant="outline" size="sm" className="self-start" onClick={() => showToast(`Lembrete enviado ao ${COACH}`, { id: 'lembrar' })}>
             Lembrar o treinador
           </Button>
         </div>
 
         {few.length > 0 && (
-          <div className="flex flex-col gap-1 rounded-2xl border p-4">
-            <span className="text-sm font-medium">Poucos registros ({few.length})</span>
+          <div className="flex flex-col gap-1 rounded-2xl border border-red-200 bg-red-50 p-4">
+            <span className="text-sm font-medium text-red-700">Poucos registros ({few.length})</span>
             <p className="text-sm text-muted-foreground">
-              {few.map((x) => x.name).join(' e ')} têm menos de 4 registros no semestre. Combine com o treinador antes de avaliar.
+              {few.map((x) => x.fullName).join(' e ')} têm menos de 4 registros no semestre. Combine com o treinador antes de avaliar.
             </p>
           </div>
         )}
 
         {sent.length > 0 && (
-          <div className="flex flex-col gap-1 rounded-2xl border p-4">
+          <div className="flex flex-col gap-1 rounded-2xl border border-green-200 bg-green-50 p-4 text-green-950">
             <span className="text-sm font-medium">Liberadas ({sent.length})</span>
             <ul className="flex flex-col gap-1 text-sm">
               {sent.map((x) => (
                 <li key={x.id} className="flex justify-between gap-2">
-                  <span>{x.name}</span>
-                  <span className="text-muted-foreground">
+                  <span>{x.fullName}</span>
+                  <span className={s.reviews[x.id] === 'liberada' ? 'text-green-700' : 'text-blue-700'}>
                     {s.reviews[x.id] === 'liberada' ? 'enviada à família' : 'espera a família autorizar'}
                   </span>
                 </li>
@@ -154,7 +175,7 @@ export function CoordinationScreen() {
               {sel.length - waiting.length > 0 &&
                 `${sel.length - waiting.length === 1 ? 'Uma vai' : `${sel.length - waiting.length} vão`} agora para o WhatsApp da família. `}
               {waiting.length > 0 &&
-                `${waiting.map((id) => ATHLETES.find((x) => x.id === id)!.name).join(' e ')}: a família ainda não autorizou, então a avaliação fica guardada e só sai depois da autorização.`}
+                `${waiting.map((id) => ATHLETES.find((x) => x.id === id)!.fullName).join(' e ')}: a família ainda não autorizou, então a avaliação fica guardada e só sai depois da autorização.`}
             </DrawerDescription>
           </DrawerHeader>
           <DrawerFooter className="gap-3 pt-6 pb-[max(1rem,var(--safe-bottom))]">

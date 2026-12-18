@@ -9,47 +9,57 @@ const text = (t: string) => () => findText(t)
 /** Espera o "digitando..." do Ginga passar e a resposta chegar. */
 const botAnswer = (t: string) => waitFor(() => findText(t), 5000)
 
-/** Toca no botão de URL da mensagem do Ginga (ex.: "Abrir turma"). */
+/** Toca no botão de URL da mensagem do Ginga (ex.: "Ver a Sub-11"). */
 async function openLink(label: string) {
   await tapEl(text(label), `o botão ${label}`)
   await settle()
   await pause(700)
 }
 
+/** O treinador começa na lista de conversas do WhatsApp: abre a do clube dele (a de cima). */
+async function openChat() {
+  await pause(500)
+  await tapEl(() => document.querySelector('.app-root [data-chat-row="home"]'), 'a conversa do clube')
+  await settle()
+  await pause(500)
+}
+
 export const SCRIPTS: Record<TaskId, () => Promise<void>> = {
   // Toca no microfone (já grava, como no WhatsApp atual) → fala uns segundos → enviar → escolhe o Theo zagueiro → Está certo.
   async registrar() {
-    await pause(500)
+    await openChat()
     await tapEl(text('Gravar áudio'), 'o microfone')
     await sleep(4200)
     await tapEl(text('Enviar áudio'), 'o botão de enviar o áudio')
-    await botAnswer('Theo A. · zagueiro')
+    await botAnswer('Theo Almeida')
     await pause(900)
-    await tapEl(text('Theo A. · zagueiro'), 'o Theo A.')
+    await tapEl(text('Theo Almeida'), 'o Theo Almeida')
     await botAnswer('Está certo')
     await pause(1600)
     await tapEl(text('Está certo'), 'o Está certo')
     await sleep(1800)
   },
-  // Lê o lembrete e abre a turma, onde aparecem os atletas sem registro.
+  // Lê o lembrete e abre a página Hoje, onde aparecem os atletas sem registro.
   async lembrete() {
-    await pause(1800)
-    await openLink('Abrir turma')
+    await openChat()
+    await pause(1300)
+    await openLink('Abrir o Ginga')
     await pause(1500)
   },
   // Link das avaliações → Theo A. → conceito em cada critério → Enviar para a coordenação.
   async avaliar() {
-    await pause(800)
-    await openLink('Abrir avaliações')
-    await tapEl(() => findCard(['Theo A.', 'Zagueiro'], 'button'), 'a avaliação do Theo A.')
+    await openChat()
+    await pause(300)
+    await openLink('Ver avaliações')
+    await tapEl(() => findCard(['Theo Almeida', 'Zagueiro'], 'button'), 'a avaliação do Theo Almeida')
     await settle()
     await pause(900)
     for (const [criterion, grade] of [
-      ['passe', '6'],
-      ['decisao', '6'],
-      ['posicionamento', '8'],
-      ['coragem', '4'],
-      ['atitude', '9'],
+      ['passe', '3'],
+      ['decisao', '3'],
+      ['posicionamento', '4'],
+      ['coragem', '2'],
+      ['atitude', '5'],
     ]) {
       await tapEl(() => {
         const box = document.querySelector(`.app-root [data-criterion="${criterion}"]`)

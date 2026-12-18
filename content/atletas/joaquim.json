@@ -1,0 +1,84 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 2,
+    "atitude": 4
+  },
+  "notasDo2oSemestre": {
+    "passe": 4,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 3,
+    "atitude": 4
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "decisao",
+      "texto": "Toque rápido de primeira, jogo fluiu com ele."
+    },
+    {
+      "data": "09/09",
+      "criterio": "coragem",
+      "texto": "Saiu da dividida no meio-campo."
+    },
+    {
+      "data": "01/10",
+      "criterio": "passe",
+      "texto": "Passe em profundidade perfeito para o Enzo."
+    },
+    {
+      "data": "24/10",
+      "criterio": "atitude",
+      "texto": "Ajudou a recolher os cones e as bolas no fim."
+    },
+    {
+      "data": "15/11",
+      "criterio": "posicionamento",
+      "texto": "Bem posicionado para a segunda bola."
+    },
+    {
+      "data": "07/12",
+      "criterio": "coragem",
+      "texto": "Já entra mais na disputa, ganhou duas no meio."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "Tem passe em profundidade de qualidade.",
+      "deOndeSaiu": [
+        "01/10"
+      ]
+    },
+    "decisao": {
+      "texto": "Faz o jogo fluir com o toque rápido de primeira.",
+      "deOndeSaiu": [
+        "18/08"
+      ]
+    },
+    "posicionamento": {
+      "texto": "Se posiciona bem para a segunda bola.",
+      "deOndeSaiu": [
+        "15/11"
+      ]
+    },
+    "coragem": {
+      "texto": "Saía das divididas no começo do semestre. Em dezembro já entrava e ganhava no meio.",
+      "deOndeSaiu": [
+        "09/09",
+        "07/12"
+      ]
+    },
+    "atitude": {
+      "texto": "Ajuda na organização do treino sem que alguém peça.",
+      "deOndeSaiu": [
+        "24/10"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Elogie a evolução nas divididas."
+  ]
+}

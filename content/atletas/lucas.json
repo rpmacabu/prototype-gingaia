@@ -1,0 +1,84 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 3,
+    "coragem": 2,
+    "atitude": 4
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "passe",
+      "texto": "Errou passes simples quando estava cansado no fim do treino."
+    },
+    {
+      "data": "05/09",
+      "criterio": "atitude",
+      "texto": "Fez todos os exercícios com muita vontade."
+    },
+    {
+      "data": "24/09",
+      "criterio": "decisao",
+      "texto": "Driblou na hora certa e criou a chance do gol."
+    },
+    {
+      "data": "13/10",
+      "criterio": "posicionamento",
+      "texto": "Ficou colado no ponta e esqueceu de fechar o meio."
+    },
+    {
+      "data": "31/10",
+      "criterio": "coragem",
+      "texto": "Evitou a dividida no meio-campo."
+    },
+    {
+      "data": "18/11",
+      "criterio": "decisao",
+      "texto": "Driblou demais no fim do jogo-treino e perdeu a bola."
+    },
+    {
+      "data": "07/12",
+      "criterio": "passe",
+      "texto": "Passe mais preciso, girou o jogo com o Davi."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "Errava passes simples quando estava cansado. Em dezembro o passe ficou mais preciso, girando o jogo com o volante.",
+      "deOndeSaiu": [
+        "18/08",
+        "07/12"
+      ]
+    },
+    "decisao": {
+      "texto": "O drible é uma arma quando é na hora certa, mas às vezes ele exagera e perde a bola.",
+      "deOndeSaiu": [
+        "24/09",
+        "18/11"
+      ]
+    },
+    "posicionamento": {
+      "texto": "Às vezes acompanha o ponta e deixa o meio aberto.",
+      "deOndeSaiu": [
+        "13/10"
+      ]
+    },
+    "coragem": {
+      "texto": "Evita a dividida no meio-campo.",
+      "deOndeSaiu": [
+        "31/10"
+      ]
+    },
+    "atitude": {
+      "texto": "Faz todos os exercícios com muita vontade.",
+      "deOndeSaiu": [
+        "05/09"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Comece pela vontade: ele se dedica em tudo.",
+    "Ponto a trabalhar: escolher a hora do drible."
+  ]
+}

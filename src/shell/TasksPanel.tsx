@@ -8,7 +8,9 @@ import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { useDevice } from '@/core/device'
 import { cn } from '@/lib/utils'
-import { PERSONA_HOME, PERSONA_LABEL, TASKS, type Persona } from '@/app/data'
+import { CLUBS, PERSONA_HOME, PERSONA_LABEL, TASKS, type Persona } from '@/app/data'
+import { chooseClub } from '@/app/club'
+import { ClubCrest } from '@/app/components/club-crest'
 import { store, useStore } from '@/app/store'
 import { CYCLE_ORDER, TestIcon } from './test-icons'
 import { setPlaying, useDemo, usePlaying } from './autoplay/demo'
@@ -16,7 +18,7 @@ import { hideFinger, sleep } from './autoplay/person'
 import { SCRIPTS } from './autoplay/scripts'
 
 /** Leva o app à tela de partida de quem está com o celular na tarefa da vez (ou na do perfil pedido), sem animação. */
-function useGoHome() {
+export function useGoHome() {
   const navigate = useNavigate()
   return (persona?: Persona) => {
     const p = persona ?? TASKS[store.get().taskIndex]?.persona ?? 'treinador'
@@ -31,11 +33,47 @@ function useIntro() {
   return false
 }
 
+/** Escolha do clube na tela inicial: os três clubes fictícios, com escudo e nome, um por linha. */
+function ClubPicker({ value, onChange, missing }: { value: string | null; onChange: (id: string) => void; missing: boolean }) {
+  return (
+    <div role="radiogroup" aria-label="Clube" className="flex w-full flex-col gap-2">
+      <span className={cn('text-left text-sm font-medium', missing && 'text-red-600')}>Escolha o clube</span>
+      {CLUBS.map((c) => {
+        const on = c.id === value
+        return (
+          <button
+            key={c.id}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onChange(c.id)}
+            className={cn(
+              'flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-[15px] font-medium transition-colors',
+              !on && (missing ? 'border-red-400' : 'border-border'),
+            )}
+            // Escolhido: na cor do clube (borda e rádio na cor base, fundo no tom mais claro da escala).
+            style={on ? { borderColor: c.color, backgroundColor: c.palette['50'], color: c.palette['950'] } : undefined}
+          >
+            <ClubCrest club={c} size={28} />
+            <span className="flex-1">{c.name}</span>
+            <span
+              className={cn('flex size-5 items-center justify-center rounded-full border-2 transition-colors', !on && 'border-border')}
+              style={on ? { borderColor: c.color } : undefined}
+            >
+              {on && <span className="size-2.5 rounded-full" style={{ backgroundColor: c.color }} />}
+            </span>
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 /** Texto de boas-vindas do teste: no card (introdução) e dentro do celular (tela de boas-vindas). */
 function IntroText() {
   return (
     <>
-      Este é um protótipo do Ginga IA, com um clube e atletas fictícios, feito só para este teste. São {TASKS.length}{' '}
+      Este é um protótipo do Ginga IA, com clubes e atletas fictícios, feito só para este teste. São {TASKS.length}{' '}
       tarefas rápidas, uma de cada vez: nas três primeiras você é o treinador, depois a coordenação e, por último, a mãe
       de um atleta. Não tem resposta certa: quem está sendo avaliado é o protótipo, não você. Enquanto faz, fale em voz
       alta o que está pensando.
@@ -430,6 +468,17 @@ export function TaskLock({
   // Boas-vindas dentro do celular (só no simulador): fundo branco, sem desfoque, com o texto e "Ver protótipo", que
   // abre o app no modo livre. As tarefas ficam no card, fechado até a pessoa abrir.
   const welcome = !bare && !introDone && taskIndex === 0
+  // Nenhum clube marcado de saída: a pessoa escolhe. Tocar em "Ver protótipo" sem escolher mostra o aviso.
+  const [pick, setPick] = useState<string | null>(null)
+  const [tried, setTried] = useState(false)
+  const picked = CLUBS.find((c) => c.id === pick)
+  // Recomeçar (ou Voltar ao início) muda o `run`: a escolha anterior some, nenhum clube fica marcado.
+  const [pickRun, setPickRun] = useState(run)
+  if (pickRun !== run) {
+    setPickRun(run)
+    setPick(null)
+    setTried(false)
+  }
   return (
     <AnimatePresence>
       {!taskStarted && !freeMode && (
@@ -446,9 +495,13 @@ export function TaskLock({
           )}
           style={{ top: device ? device.safeTop : 'env(safe-area-inset-top, 0px)' }}
         >
-          <Empty className="p-8">
-            {bare ? null : welcome ? (
-              <>
+          {welcome ? (
+            // Tela inicial: texto e escolha do clube no meio; "Ver protótipo" embaixo, com a largura toda.
+            <div
+              className="flex w-full flex-col gap-4 px-6 pt-6"
+              style={{ paddingBottom: device ? device.safeBottom + 16 : 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}
+            >
+              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto">
                 <EmptyHeader>
                   <EmptyMedia variant="icon" className="size-14 rounded-2xl">
                     <IconCycle rounds={5} restOn="weight" className="size-7" />
@@ -458,18 +511,37 @@ export function TaskLock({
                     <IntroText />
                   </EmptyDescription>
                 </EmptyHeader>
+                {/* White label: o mesmo produto com a marca de cada clube. */}
+                <ClubPicker
+                  value={pick}
+                  onChange={(id) => {
+                    setPick(id)
+                    setTried(false)
+                  }}
+                  missing={tried && !pick}
+                />
+              </div>
+              <div className="flex flex-col gap-2">
                 <Button
                   size="lg"
-                  className="w-full max-w-xs"
+                  className="w-full transition-colors"
+                  // Depois da escolha, já na cor do clube (prévia do white label).
+                  style={picked ? { backgroundColor: picked.color, color: '#FFFFFF' } : undefined}
                   onClick={() => {
+                    if (!pick) return setTried(true)
+                    chooseClub(pick)
                     store.enterFreeMode()
                     goHome()
                   }}
                 >
                   Ver protótipo
                 </Button>
-              </>
-            ) : done ? (
+                {tried && !pick && <p className="text-center text-sm font-medium text-red-600">Escolha um clube para continuar</p>}
+              </div>
+            </div>
+          ) : (
+          <Empty className="p-8">
+            {bare ? null : done ? (
               <Thanks />
             ) : (
               <EmptyHeader>
@@ -482,6 +554,7 @@ export function TaskLock({
               </EmptyHeader>
             )}
           </Empty>
+          )}
         </motion.div>
       )}
     </AnimatePresence>

@@ -1,0 +1,70 @@
+{
+  "notasDo1oSemestre": {
+    "passe": 3,
+    "decisao": 3,
+    "posicionamento": 2,
+    "coragem": 2,
+    "atitude": 3
+  },
+  "registros": [
+    {
+      "data": "18/08",
+      "criterio": "atitude",
+      "texto": "Distraído, conversando durante a explicação do exercício."
+    },
+    {
+      "data": "12/09",
+      "criterio": "passe",
+      "texto": "Bom passe longo para o lateral."
+    },
+    {
+      "data": "07/10",
+      "criterio": "posicionamento",
+      "texto": "Ficou longe do volante parceiro, abriu buraco no meio."
+    },
+    {
+      "data": "31/10",
+      "criterio": "coragem",
+      "texto": "Recuou o corpo na dividida."
+    },
+    {
+      "data": "25/11",
+      "criterio": "atitude",
+      "texto": "Mais concentrado, prestou atenção na conversa tática."
+    }
+  ],
+  "rascunho": {
+    "passe": {
+      "texto": "Tem bom passe longo para os laterais.",
+      "deOndeSaiu": [
+        "12/09"
+      ]
+    },
+    "decisao": {
+      "texto": "Nenhum registro neste critério no semestre. Vale observar no próximo.",
+      "deOndeSaiu": []
+    },
+    "posicionamento": {
+      "texto": "Às vezes se afasta do outro volante e deixa o meio aberto.",
+      "deOndeSaiu": [
+        "07/10"
+      ]
+    },
+    "coragem": {
+      "texto": "Recuou o corpo na dividida em outubro.",
+      "deOndeSaiu": [
+        "31/10"
+      ]
+    },
+    "atitude": {
+      "texto": "Estava distraído no começo do semestre. Em novembro, mais concentrado nas conversas táticas.",
+      "deOndeSaiu": [
+        "18/08",
+        "25/11"
+      ]
+    }
+  },
+  "conversaComAFamilia": [
+    "Destaque a melhora na concentração."
+  ]
+}
