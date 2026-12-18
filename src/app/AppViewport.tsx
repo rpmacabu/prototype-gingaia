@@ -1,5 +1,6 @@
 import { useRef, useEffect, useState, type CSSProperties } from 'react'
 import { Navigate, Route, Routes, useLocation, useNavigationType } from 'react-router'
+import { recordHistory } from './components/web'
 import { AnimatePresence, motion } from 'motion/react'
 import { useDevice } from '@/core/device'
 import { AppPortalContext } from '@/core/portal'
@@ -94,6 +95,8 @@ export function AppViewport({ extraBottom = 0 }: { extraBottom?: number } = {}) 
   useEffect(() => {
     prevPath.current = location.pathname
   }, [location.pathname])
+  // Grava que tela está em cada posição do histórico, para o voltar (‹) das páginas saber de onde a pessoa veio.
+  useEffect(() => recordHistory(location.pathname), [location.key, location.pathname])
   const asked = (location.state as { transition?: string } | null)?.transition === 'none'
   const none = navType === 'POP' ? ROOT_PATHS.includes(fromPath) && ROOT_PATHS.includes(location.pathname) : asked
   const cover = CHAT_PATHS.includes(fromPath) !== CHAT_PATHS.includes(location.pathname)

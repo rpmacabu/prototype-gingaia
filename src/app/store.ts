@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { ATHLETES, AUDIO_SPLIT, CRITERIA, EVALS, TASKS, type CriterionId, type Grade, type TaskId } from './data'
+import { ATHLETES, AUDIO_SPLIT, CRITERIA, EVALS, TASKS, type CriterionId, type Grade, type Persona, type TaskId } from './data'
 import { hasHomeClub } from './club'
 
 export type TaskStatus = 'feita' | 'pulada'
@@ -67,6 +67,8 @@ type State = {
   /** Sobe a cada começo de tarefa: as telas remontam (o "Parar" do "Ver fazendo" volta tudo ao começo, até a
    * marcação e a folha abertas na página). */
   epoch: number
+  /** Quem está com o celular no modo livre e no tour (no teste, vale o da tarefa da vez). */
+  persona: Persona
 }
 
 let seq = 0
@@ -162,6 +164,7 @@ const initial = (run = 0): State => ({
   freeMode: false,
   run,
   epoch: 0,
+  persona: 'treinador',
 })
 
 /**
@@ -411,8 +414,33 @@ export const store = {
     if (!done || !state.taskStarted) return
     set({ taskIndex: state.taskIndex + 1, taskStarted: false, taskStatus: { ...state.taskStatus, [done.id]: status } })
   },
+  /** "Anterior": volta à tarefa anterior, que recomeça do ponto de partida (o começo automático cuida do resto). */
+  prevTask() {
+    if (state.taskIndex <= 0 || state.freeMode) return
+    clearTimers()
+    set({ taskIndex: state.taskIndex - 1, taskStarted: false })
+  },
   finishIntro() {
     set({ introDone: true })
+  },
+  /** Troca quem está com o celular no modo livre (seletor de perfil e paradas do tour). */
+  setPersona(persona: Persona) {
+    if (state.persona === persona) return
+    // Modo livre: quem chega como coordenação ou família encontra o Theo no ponto das tarefas 4 e 5 (a avaliação dele
+    // enviada pelo Marcos; para a família, já liberada pela coordenação), para o painel e a devolutiva não ficarem
+    // vazios. Só prepara o que ainda está atrás: não volta nada que a pessoa já fez, e não mexe no teste.
+    const patch: Partial<State> = { persona }
+    if (state.freeMode && persona !== 'treinador') {
+      const theo = state.reviews['theo-a']
+      const behind = theo === 'rascunho' || theo === 'poucos-registros'
+      if (behind) {
+        patch.grades = { ...state.grades, 'theo-a': { ...THEO_GRADES, ...state.grades['theo-a'] } }
+        patch.reviews = { ...state.reviews, 'theo-a': persona === 'familia' ? 'aguardando-familia' : 'aprovada' }
+      } else if (persona === 'familia' && theo === 'aprovada') {
+        patch.reviews = { ...state.reviews, 'theo-a': 'aguardando-familia' }
+      }
+    }
+    set(patch)
   },
   enterFreeMode() {
     // Da tela inicial ou do fim das tarefas (o "Fazer um tour pelo app" da tela final); nunca no meio de uma tarefa.
@@ -439,7 +467,8 @@ export const store = {
 }
 
 /** Perfil (treinador, coordenação, família) de quem está com o celular agora. */
-export const currentPersona = (s: State) => TASKS[s.taskIndex]?.persona ?? 'treinador'
+/** Quem está com o celular: no modo livre e no tour, o escolhido; no teste, o da tarefa da vez. */
+export const currentPersona = (s: State): Persona => (s.freeMode ? s.persona : (TASKS[s.taskIndex]?.persona ?? 'treinador'))
 
 /** Registros do semestre de um atleta, contando os de hoje. */
 export const notesCount = (s: State, athlete: string) =>

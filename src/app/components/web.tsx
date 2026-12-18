@@ -10,7 +10,7 @@ import { ClubCrest } from './club-crest'
 import { useClub } from '../club'
 import { AnyIcon, type AnyIconType } from './any-icon'
 import { COACH_FULL, COACH_PHOTO, COORDINATOR, PARENT, SHADES, TEAM, PRODUCT_NAME, COACH_OTHER_TEAMS } from '../data'
-import { currentPersona, useStore } from '../store'
+import { currentPersona, store, useStore } from '../store'
 import { showToast } from './toast'
 import { Drawer, DrawerContent, DrawerDescription, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
 
@@ -40,9 +40,22 @@ const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.9, strokeL
  * o "◀ WhatsApp" do iPhone, que volta direto à conversa.
  */
 let webStart: number | null = null
+/**
+ * Que tela está em cada posição do histórico (`history.state.idx`), gravado a cada navegação pelo `AppViewport`. Serve
+ * ao voltar (‹) do topo: se a tela anterior é uma página do site, volta para ela, como num app; se não (a pessoa chegou
+ * direto pelo link do WhatsApp), sobe para a página-mãe.
+ */
+const pathAt = new Map<number, string>()
+export const recordHistory = (path: string) => {
+  pathAt.set(window.history.state?.idx ?? 0, path)
+}
+const CHAT = ['/', '/conversa', '/familia']
+/** Posição da conversa no histórico, para o botão do WhatsApp voltar direto a ela. */
+let chatIdx: number | null = null
 /** O chat chama ao abrir: a próxima página aberta por link começa um histórico novo. */
 export const leaveWeb = () => {
   webStart = null
+  chatIdx = window.history.state?.idx ?? null
 }
 
 /** O botão de link do WhatsApp avisa que vai abrir o navegador: a página mostra o carregamento rápido antes. */
@@ -74,12 +87,17 @@ function useWebHistory() {
     if (webStart === null || idx < webStart) webStart = idx
     return { idx, start: webStart }
   })
-  const depth = idx - start + 1
   return {
     canGoBack: idx > start,
     back: () => navigate(-1),
-    // Volta à conversa de onde o link saiu. Se a página foi aberta direto (recarregada), abre a conversa do clube.
-    toApp: () => (idx - depth >= 0 ? navigate(-depth) : navigate('/conversa', { replace: true })),
+    // Volta à conversa de onde o link saiu, pela posição dela no histórico, lida na hora do toque (contar páginas
+    // errava depois de navegar pelo app, com voltar e troca de aba). Aberta direto (recarregada), abre a conversa do clube.
+    toApp: () => {
+      const now: number = window.history.state?.idx ?? 0
+      if (chatIdx !== null && chatIdx < now) navigate(chatIdx - now)
+      // Aberta direto (sem a conversa no histórico): a conversa de quem está com o celular (a da Paula, na família).
+      else navigate(currentPersona(store.get()) === 'familia' ? '/familia' : '/conversa', { replace: true })
+    },
   }
 }
 
@@ -136,17 +154,33 @@ export function WebScreen({
   const location = useLocation()
   // Canais (decisão do Rafael, 18/12): o treinador usa um app instalado (sem barra de navegador nem endereço); a
   // coordenação usa o painel web e a família abre o site por link do WhatsApp (com a barra do navegador).
-  const app = /^\/(hoje|turmas?|atleta|avaliac(ao|oes))(\/|$)/.test(location.pathname)
+  // App só quando é o treinador: a coordenação também abre /avaliacao/:id, e ali é o painel web dela, sem tabbar.
+  const app = currentPersona(useStore()) === 'treinador' && /^\/(hoje|turmas?|atleta|avaliac(ao|oes))(\/|$)/.test(location.pathname)
+  // A tabbar só aparece nas raízes das abas (Hoje, Turmas e Avaliações), como num app de verdade: nas páginas abertas a
+  // partir delas (turma, ficha, avaliação, listas filtradas), fica só o voltar do topo (pedido do Rafael, 18/12).
+  const tabRoot = app && TABS.some((t) => t.path === location.pathname)
   const ios = simulated && platform === 'ios'
   const android = simulated && platform === 'android'
   // `overlay`: o conteúdo começa atrás da barra de status (iPhone sempre; Android quando é o app, sem o Chrome em cima).
   const overlay = ios || (android && app)
   const safari = ios && !app
   const chrome = android && !app
-  const loading = opening && !app
+  // Abrindo pelo link do WhatsApp, a página fica um instante carregando (no app também: ele abre e carrega).
+  const loading = opening
   const home = useHome()
   const parent = parentOf(location.pathname, home, location.search)
   const url = `ginga.app/${club.id}/${path}`
+  const persona = currentPersona(useStore())
+  const goBack = () => {
+    // Site (coordenação e família): sempre pela estrutura, para o voltar nunca cair na tela de outro ator.
+    if (!app) {
+      if (parent) navigate(parent, { replace: true, state: { back: true } })
+      return
+    }
+    const prev = pathAt.get((window.history.state?.idx ?? 0) - 1)
+    if (prev !== undefined && !CHAT.includes(prev)) navigate(-1)
+    else if (parent) navigate(parent, { replace: true, state: { back: true } })
+  }
   const host = url.split('/')[0]
 
   return (
@@ -169,38 +203,50 @@ export function WebScreen({
             className="pointer-events-none absolute inset-x-0 top-0 -z-10 bg-linear-to-b from-brand-50 from-30% to-transparent"
             style={{ height: overlay ? 'calc(var(--safe-top) + 14rem)' : '14rem' }}
           />
-          {/* Topo do site, numa linha só: voltar (sobe para a página-mãe na estrutura do site, não pelo histórico), o escudo do
-              clube no meio e o menu, que abre a folha com as outras áreas. Na raiz de cada perfil, sem voltar. */}
-          <div className="-mb-2 grid grid-cols-[40px_1fr_40px] items-center">
-            {parent || (fromApp && location.pathname === '/hoje') ? (
-              // Sobe para a página-mãe (seta); só na Hoje, aberta por link do WhatsApp, o mesmo botão
-              // com o ícone do WhatsApp volta à conversa (pedido do Rafael: só na home), como um link wa.me num site de verdade.
-              <button
-                type="button"
-                aria-label={parent ? 'Voltar' : 'Voltar ao WhatsApp'}
-                onClick={() => (parent ? navigate(parent, { state: { back: true } }) : web.toApp())}
-                className={ROUND}
-              >
-                {parent ? <ChevronLeft strokeWidth={1.75} className="size-5" /> : <HugeiconsIcon icon={WhatsappIcon} strokeWidth={1.8} className="size-5 text-neutral-700" />}
-              </button>
-            ) : (
-              <span />
-            )}
-            {/* O escudo leva ao início do site (a Hoje, para o treinador): a home fica sempre a um toque, mesmo entrando
-                por outro link. Na própria página inicial e na devolutiva da família, só o escudo. */}
-            {home && location.pathname !== home ? (
-              <button type="button" aria-label="Início" onClick={() => navigate(home)} className="flex flex-col items-center gap-1 rounded-xl active:opacity-70">
-                <ClubCrest size={34} />
-                <span className="text-xs font-medium text-brand-800">{club.name}</span>
-              </button>
-            ) : (
-              <span className="flex flex-col items-center gap-1">
-                <ClubCrest size={34} />
-                <span className="text-xs font-medium text-brand-800">{club.name}</span>
-              </span>
-            )}
-            <SiteMenu app={app} />
-          </div>
+          {/* App do treinador (pedido do Rafael, 18/12): sem escudo nem menu no topo. Nas páginas internas, só o voltar, à
+              esquerda; nas abas (Hoje, Turmas, Avaliações), nenhuma linha: o título da página fica no alto, à esquerda
+              (na Hoje, o escudo e o nome do clube ficam ao lado do "Olá, Marcos"). */}
+          {app ? (
+            parent && (
+              <div className="-mb-2 flex items-center">
+                <button type="button" aria-label="Voltar" onClick={goBack} className={ROUND}>
+                  <ChevronLeft strokeWidth={1.75} className="size-5" />
+                </button>
+              </div>
+            )
+          ) : (
+            // Site (coordenação e família), numa linha só: voltar (sobe para a página-mãe na estrutura do site, não pelo
+            // histórico), o escudo do clube no meio e o menu, que abre a folha com as outras áreas. Na raiz, sem voltar.
+            <div className="-mb-2 grid grid-cols-[40px_1fr_40px] items-center">
+              {parent ? (
+                <button type="button" aria-label="Voltar" onClick={goBack} className={ROUND}>
+                  <ChevronLeft strokeWidth={1.75} className="size-5" />
+                </button>
+              ) : persona === 'familia' ? (
+                // Família: a devolutiva abre pelo link do WhatsApp dela; o voltar leva de volta à conversa da Paula.
+                <button type="button" aria-label="Voltar ao WhatsApp" onClick={web.toApp} className={ROUND}>
+                  <ChevronLeft strokeWidth={1.75} className="size-5" />
+                </button>
+              ) : (
+                <span />
+              )}
+              {/* O escudo leva ao início do site: a home fica sempre a um toque, mesmo entrando por outro link. Na própria
+                  página inicial e na devolutiva da família, só o escudo. */}
+              {home && location.pathname !== home ? (
+                <button type="button" aria-label="Início" onClick={() => navigate(home)} className="flex flex-col items-center gap-1 rounded-xl active:opacity-70">
+                  <ClubCrest size={34} />
+                  <span className="text-xs font-medium text-brand-800">{club.name}</span>
+                </button>
+              ) : (
+                <span className="flex flex-col items-center gap-1">
+                  <ClubCrest size={34} />
+                  <span className="text-xs font-medium text-brand-800">{club.name}</span>
+                </span>
+              )}
+              {/* Família: sem menu (ela só tem a devolutiva). Coordenação: o menu do Renato. */}
+              {persona === 'familia' ? <span /> : <SiteMenu />}
+            </div>
+          )}
           {children}
         </div>
       </div>
@@ -213,18 +259,28 @@ export function WebScreen({
           'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-5 transition-[padding-bottom] duration-200 *:pointer-events-auto',
           footer ? 'bg-linear-to-t from-background from-60% to-transparent pt-10' : 'pt-3',
           // App: a tabbar e o espaço embaixo dela (área segura e pílula da versão celular) ficam sobre fundo branco.
-          app && !footer && 'bg-background pt-0',
+          tabRoot && !footer && 'bg-background pt-0',
         )}
         style={{ paddingBottom: `max(calc(var(--safe-bottom) + ${safari ? 2 : 12}px), calc(var(--kb, 0px) + 8px))` }}
       >
         {footer && <div className="ginga-page flex flex-col gap-2">{footer}</div>}
-        {app && <AppTabBar />}
+        {tabRoot && <AppTabBar />}
         {safari && <SafariBar host={host} canGoBack={web.canGoBack} onBack={web.back} />}
       </div>
       {android && <EdgeBack onBack={fromApp || web.canGoBack ? web.back : undefined} />}
       {/* Abrindo pelo link: a página em branco com a barra de progresso do navegador, por um instante. */}
       {loading && <PageLoading chrome={chrome} />}
     </div>
+  )
+}
+
+/** Botão redondo do WhatsApp: volta à conversa, como um link wa.me num site (no app, na Hoje, à direita do cabeçalho). */
+export function WhatsAppButton() {
+  const web = useWebHistory()
+  return (
+    <button type="button" aria-label="Voltar ao WhatsApp" onClick={web.toApp} className={ROUND}>
+      <HugeiconsIcon icon={WhatsappIcon} strokeWidth={1.8} className="size-5 text-neutral-700" />
+    </button>
   )
 }
 
@@ -280,13 +336,16 @@ function useWho() {
 
 /** Menu do site: o botão redondo e a folha que sobe de baixo, com quem está logado e as outras áreas (fictícias). */
 /**
- * Tabbar do app do treinador (decisão do Rafael, 18/12): Hoje, Turmas e Avaliações. A coordenação e a família, que são
+ * Tabbar do app do treinador (decisão do Rafael, 18/12): Início, Turmas, Avaliações e Conta (fictícia). A coordenação e a família, que são
  * web, não têm tabbar (a coordenação mantém o menu ☰).
  */
 const TABS = [
-  { label: 'Hoje', path: '/hoje', icon: Home01Icon, match: (p: string) => p === '/hoje' },
-  { label: 'Turmas', path: '/turmas', icon: UserGroupIcon, match: (p: string) => p === '/turmas' || p === '/turma' || p.startsWith('/atleta/') },
-  { label: 'Avaliações', path: '/avaliacoes', icon: Quiz03Icon, match: (p: string) => p === '/avaliacoes' || p.startsWith('/avaliacao/') },
+  { label: 'Início', path: '/hoje', icon: Home01Icon, match: (p: string) => p === '/hoje' },
+  // Ajuste óptico, a olho, para os quatro parecerem do mesmo tamanho e na mesma linha (pedido do Rafael, 18/12): as
+  // pessoas são um desenho aberto, largo e baixo, e pareciam menores (26 px, 1 px mais baixo); a prancheta, um retângulo
+  // cheio e alto, parecia maior (22 px). A casa fica com 24.
+  { label: 'Turmas', path: '/turmas', icon: UserGroupIcon, size: 'size-[26px] translate-y-px', match: (p: string) => p === '/turmas' || p === '/turma' || p.startsWith('/atleta/') },
+  { label: 'Avaliações', path: '/avaliacoes', icon: Quiz03Icon, size: 'size-[22px]', match: (p: string) => p === '/avaliacoes' || p.startsWith('/avaliacao/') },
 ]
 function AppTabBar() {
   const navigate = useNavigate()
@@ -303,24 +362,36 @@ function AppTabBar() {
             onClick={() => !on && navigate(t.path, { replace: true, state: { transition: 'none' } })}
             className={cn('flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-medium', on ? 'text-primary' : 'text-neutral-500')}
           >
-            <HugeiconsIcon icon={t.icon} strokeWidth={on ? 2 : 1.8} className="size-6" />
+            <span className="flex size-6 items-center justify-center">
+              <HugeiconsIcon icon={t.icon} strokeWidth={on ? 2 : 1.8} className={cn('shrink-0', 'size' in t ? t.size : 'size-6')} />
+            </span>
             {t.label}
           </button>
         )
       })}
+      {/* Conta: a foto do treinador no lugar do ícone; a área não existe no protótipo e avisa (pedido do Rafael, 18/12). */}
+      <button
+        type="button"
+        onClick={() => showToast('Esta área não está no protótipo', { id: 'menu', tone: 'warn' })}
+        className="flex flex-1 flex-col items-center gap-0.5 py-1 text-[11px] font-medium text-neutral-500"
+      >
+        <img src={import.meta.env.BASE_URL + COACH_PHOTO} alt="" className="size-6 rounded-full object-cover" draggable={false} />
+        Conta
+      </button>
     </nav>
   )
 }
 
-function SiteMenu({ app = false }: { app?: boolean }) {
+function SiteMenu() {
   const [open, setOpen] = useState(false)
   const club = useClub()
   const who = useWho()
   const home = useHome()
+  const persona = currentPersona(useStore())
   const navigate = useNavigate()
   const soon = () => {
     setOpen(false)
-    showToast('No protótipo, esta área não está pronta', { id: 'menu', tone: 'warn' })
+    showToast('Esta área não está no protótipo', { id: 'menu', tone: 'warn' })
   }
   // Arrastar a alça (ou o cabeçalho) para baixo leva a folha junto; soltou depois de 80 px, fecha. Antes disso, volta.
   const [dy, setDy] = useState<number | null>(null)
@@ -342,16 +413,9 @@ function SiteMenu({ app = false }: { app?: boolean }) {
   }
   return (
     <>
-      {app && who.photo ? (
-        // App do treinador: a foto dele no lugar do ☰, que abre o perfil (sem escudo: o escudo já está na tela).
-        <button type="button" aria-label="Perfil" onClick={() => setOpen(true)} className="size-10 overflow-hidden rounded-full ring-1 ring-black/5">
-          <img src={import.meta.env.BASE_URL + who.photo} alt="" className="size-full object-cover" draggable={false} />
-        </button>
-      ) : (
-        <button type="button" aria-label="Menu" onClick={() => setOpen(true)} className={ROUND}>
-          <HugeiconsIcon icon={Menu01Icon} strokeWidth={2} className="size-5" />
-        </button>
-      )}
+      <button type="button" aria-label="Menu" onClick={() => setOpen(true)} className={ROUND}>
+        <HugeiconsIcon icon={Menu01Icon} strokeWidth={2} className="size-5" />
+      </button>
       <Drawer open={open} onOpenChange={setOpen}>
         {/* Folha solta das bordas: afastada das laterais e acima da barra de gestos, com cantos que não encostam nos do aparelho. */}
         <DrawerContent
@@ -376,9 +440,8 @@ function SiteMenu({ app = false }: { app?: boolean }) {
                   {who.name.slice(0, 1)}
                 </span>
               )}
-              {/* Escudo recortado, sem fundo: só um contorno branco (sombras brancas empilhadas) para separar da foto. No
-                  app do treinador, sem escudo (pedido do Rafael: o escudo já está na tela). */}
-              <span className={cn(app && 'hidden', "absolute -bottom-1.5 -left-1.5 flex [filter:drop-shadow(2px_0_0_white)_drop-shadow(-2px_0_0_white)_drop-shadow(0_2px_0_white)_drop-shadow(0_-2px_0_white)]")}>
+              {/* Escudo recortado, sem fundo: só um contorno branco (sombras brancas empilhadas) para separar da foto. */}
+              <span className={cn("absolute -bottom-1.5 -left-1.5 flex [filter:drop-shadow(2px_0_0_white)_drop-shadow(-2px_0_0_white)_drop-shadow(0_2px_0_white)_drop-shadow(0_-2px_0_white)]")}>
                 <ClubCrest size={26} />
               </span>
             </span>
@@ -391,8 +454,8 @@ function SiteMenu({ app = false }: { app?: boolean }) {
           </DrawerHeader>
           </div>
           <nav className="flex flex-col border-t px-2 pt-2 pb-2">
-            {/* No app do treinador, Início, Turmas e Avaliações ficam na tabbar: o perfil mostra nome, clube, turmas e Sair. */}
-            {MENU.filter((m) => !app || !['Início', 'Turmas', 'Avaliações', 'Minha conta', 'Configurações'].includes(m.label)).map((m) => (
+            {/* Coordenação: só o Painel (o início dela) e o Sair; nada do app do treinador. */}
+            {(persona === 'coordenacao' ? [{ label: 'Painel', icon: Home01Icon as AnyIconType }] : MENU).map((m) => (
               <button
                 key={m.label}
                 type="button"
@@ -402,7 +465,7 @@ function SiteMenu({ app = false }: { app?: boolean }) {
                   // primeiro; coordenação: o painel). A família só tem a devolutiva. O resto é fictício e avisa.
                   const coach = home === '/hoje'
                   const to =
-                    m.label === 'Início'
+                    m.label === 'Início' || m.label === 'Painel'
                       ? home
                       : m.label === 'Turmas'
                         ? coach ? '/turmas' : home
@@ -431,6 +494,7 @@ function SiteMenu({ app = false }: { app?: boolean }) {
 }
 
 /** Página carregando: branco, a barra de progresso azul do navegador correndo no alto e um indicador discreto no meio. */
+/** Carregando: a linha azul de progresso no topo e o indicador no meio (no app também, a pedido do Rafael). */
 function PageLoading({ chrome }: { chrome: boolean }) {
   return (
     <div className="absolute inset-x-0 bottom-0 z-40 flex items-center justify-center bg-background" style={{ top: chrome ? 'calc(var(--safe-top) + 61px)' : 0 }} aria-label="Carregando">
@@ -581,7 +645,7 @@ export function SectionTitle({ children, aside }: { children: ReactNode; aside?:
 }
 
 /** Cabeçalho das páginas: linha de contexto pequena e o título. */
-export function PageHeader({ over, title, sub, media }: { over?: string; title: ReactNode; sub?: ReactNode; media?: ReactNode }) {
+export function PageHeader({ over, title, sub, media, overBrand = false }: { over?: string; title: ReactNode; sub?: ReactNode; media?: ReactNode; overBrand?: boolean }) {
   // Com `media` (a foto do atleta), a foto fica à esquerda e as três linhas (contexto, título, apoio) numa coluna só,
   // alinhada à esquerda e centralizada na vertical com a foto.
   if (media)
@@ -589,8 +653,9 @@ export function PageHeader({ over, title, sub, media }: { over?: string; title: 
       <header className="flex items-center gap-4">
         {media}
         <div className="flex min-w-0 flex-col gap-0.5">
-          {/* Contexto (turma · posição) sem a cor do clube: o peso da fonte separa do nome. */}
-          {over && <p className="truncate text-sm font-semibold text-neutral-700">{over}</p>}
+          {/* Contexto (turma · posição) sem a cor do clube: o peso da fonte separa do nome. Na avaliação, o contexto
+              ("Avaliação do 2º semestre") vai na cor do clube, como nas outras páginas (pedido do Rafael, 18/12). */}
+          {over && <p className={cn('truncate text-sm', overBrand ? 'font-medium text-brand-800' : 'font-semibold text-neutral-700')}>{over}</p>}
           <h1 className="font-heading text-[26px] leading-tight font-bold tracking-tight text-balance">{title}</h1>
           {sub && <p className="truncate text-sm text-muted-foreground">{sub}</p>}
         </div>

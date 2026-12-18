@@ -3,14 +3,16 @@ import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Loading03Icon, ManagerIcon, PlayIcon, StopIcon, Tick02Icon, UserLove01Icon, WhistleIcon } from '@hugeicons/core-free-icons'
+import { Loading03Icon, PlayIcon, StopIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { useDevice } from '@/core/device'
 import { cn } from '@/lib/utils'
 import { PERSONA_ACTOR, PERSONA_HOME, PERSONA_LABEL, TASKS, type Persona } from '@/app/data'
 import { forgetClub } from '@/app/club'
-import { store, useStore } from '@/app/store'
+import { store, useStore, currentPersona } from '@/app/store'
+import { leaveWeb } from '@/app/components/web'
 import { CYCLE_ORDER, TestIcon } from './test-icons'
 import { isPlaying, setPlaying, useDemo, usePlaying } from './autoplay/demo'
 import { hideFinger, resetStop, sleep, stopRun, STOPPED } from './autoplay/person'
@@ -22,9 +24,11 @@ import { endTour } from './Tour'
 export function useGoHome() {
   const navigate = useNavigate()
   return (persona?: Persona) => {
-    const p = persona ?? TASKS[store.get().taskIndex]?.persona ?? 'treinador'
+    const p = persona ?? currentPersona(store.get())
     // Aviso da tarefa anterior (ex.: "Avaliação enviada") não aparece na próxima.
     toast.dismiss()
+    // Começa um histórico novo do navegador: o voltar do Safari não leva à tela de outro ator nem da tarefa anterior.
+    leaveWeb()
     navigate(PERSONA_HOME[p], { state: { transition: 'none' } })
   }
 }
@@ -70,9 +74,6 @@ export function useTaskSuccess() {
   if (task.id === 'familia') return s.familyRead && !!s.consent['theo-a']
   return false
 }
-
-/** Ícone de cada ator no selo do card (só traço). */
-const ACTOR_ICON = { treinador: WhistleIcon, coordenacao: ManagerIcon, familia: UserLove01Icon } as const
 
 /** Círculo verde com o check, entrando com o mesmo pulo do logo da tela inicial. */
 function SuccessMark() {
@@ -234,7 +235,15 @@ export function TasksList({ onStart, onClose, allowDemo, footer }: { onStart?: (
     <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-2">
         {(Object.keys(PERSONA_HOME) as Persona[]).map((p) => (
-          <Button key={p} variant="outline" className="justify-start" onClick={() => goHome(p)}>
+          <Button
+            key={p}
+            variant="outline"
+            className="justify-start"
+            onClick={() => {
+              store.setPersona(p)
+              goHome(p)
+            }}
+          >
             {PERSONA_LABEL[p]}
           </Button>
         ))}
@@ -273,17 +282,41 @@ export function TasksList({ onStart, onClose, allowDemo, footer }: { onStart?: (
   ) : taskStarted ? (
     // Sem Pular e sem confirmação: "Próxima" encerra a tarefa e passa para a seguinte (na última, vai para o fim).
     // Antes de cumprir, fica flat (a pessoa pode desistir); depois, vira o principal.
-    <Button
-      className="w-full"
-      variant={success ? 'default' : 'ghost'}
-      onClick={() => {
-        // Com o automático rodando, para antes de passar (senão ele seguia por trás da tela seguinte).
-        cancelRun()
-        store.endTask(success ? 'feita' : 'pulada')
-      }}
-    >
-      {taskIndex === TASKS.length - 1 ? 'Encerrar' : 'Próxima tarefa'}
-    </Button>
+    // "Anterior" à esquerda (a partir da tarefa 2, pedido do Rafael, 18/12): volta à tarefa anterior, do começo, com o
+    // ator dela; o sucesso é zerado para ser detectado de novo.
+    <div className="flex gap-2">
+      {taskIndex > 0 && (
+        <Button
+          variant="ghost"
+          className="shrink-0"
+          onClick={() => {
+            cancelRun()
+            store.prevTask()
+          }}
+        >
+          <ChevronLeft strokeWidth={1.75} data-icon="inline-start" />
+          Anterior
+        </Button>
+      )}
+      <Button
+        className="flex-1"
+        variant={success ? 'default' : 'ghost'}
+        onClick={() => {
+          // Com o automático rodando, para antes de passar (senão ele seguia por trás da tela seguinte).
+          cancelRun()
+          store.endTask(success ? 'feita' : 'pulada')
+        }}
+      >
+        {taskIndex === TASKS.length - 1 ? (
+          'Encerrar'
+        ) : (
+          <>
+            Próxima tarefa
+            <ChevronRight strokeWidth={1.75} data-icon="inline-end" />
+          </>
+        )}
+      </Button>
+    </div>
   ) : (
     <Button
       onClick={() => {
@@ -347,9 +380,8 @@ export function TasksList({ onStart, onClose, allowDemo, footer }: { onStart?: (
                   </div>
                 )}
                 <section className="flex flex-col gap-2">
-                  {/* Quem está com o celular nesta tarefa (pedido do Rafael, 18/12): selo neutro com ícone e o papel. */}
-                  <span className="flex w-fit items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
-                    <HugeiconsIcon icon={ACTOR_ICON[task.persona]} strokeWidth={1.8} className="size-4 text-muted-foreground" />
+                  {/* Quem está com o celular nesta tarefa (pedido do Rafael, 18/12): selo neutro, só com o texto. */}
+                  <span className="flex w-fit items-center rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
                     {PERSONA_ACTOR[task.persona]}
                   </span>
                   <h3 className="font-heading text-base font-medium">{task.title}</h3>

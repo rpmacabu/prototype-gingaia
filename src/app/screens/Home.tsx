@@ -5,11 +5,13 @@ import { useNavigate } from 'react-router'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { Alert02Icon, UserLock01Icon, TaskEdit01Icon } from '@hugeicons/core-free-icons'
 import { AnyIcon, type AnyIconType } from '../components/any-icon'
-import { SectionTitle, WebScreen } from '../components/web'
+import { SectionTitle, WebScreen, WhatsAppButton } from '../components/web'
 import { showToast } from '../components/toast'
-import { ATHLETES, COACH, COACH_OTHER_TEAMS, FORGOTTEN_DAYS, REVIEW_DEADLINE, TEAM, TODAY } from '../data'
+import { ATHLETES, COACH, COACH_OTHER_TEAMS, FORGOTTEN_DAYS, REVIEW_DEADLINE, TEAM } from '../data'
 import { lastDays, useStore } from '../store'
 import { TONE } from '../components/tone'
+import { ClubCrest } from '../components/club-crest'
+import { useClub } from '../club'
 
 /** Uma linha de "Pendências": ícone de traço, o quê (em cima) e o detalhe em cinza (embaixo), e a seta; a linha toda abre o destino. */
 function PendingRow({ id, icon, warn, children, sub, onClick }: { id: string; icon: AnyIconType; warn?: boolean; children: ReactNode; sub: ReactNode; onClick: () => void }) {
@@ -132,6 +134,7 @@ function TeamCard({
  * existe: CLAUDE.md.
  */
 export function HomeScreen() {
+  const club = useClub()
   const navigate = useNavigate()
   const s = useStore()
 
@@ -142,17 +145,26 @@ export function HomeScreen() {
   }
   const closed = ATHLETES.filter((x) => s.reviews[x.id] !== 'rascunho' && s.reviews[x.id] !== 'poucos-registros').length
   const ROUTES = { turma: '/turma', 'sem-registro': '/turma?filtro=sem-registro', avaliacoes: '/avaliacoes', 'sem-autorizacao': '/turma?filtro=sem-autorizacao' } as const
-  const notHere = () => showToast(`Neste protótipo só a ${TEAM} está disponível`, { id: 'outra-turma', tone: 'warn' })
+  const notHere = () => showToast(`Só a ${TEAM} está disponível`, { id: 'outra-turma', tone: 'warn' })
   // Sub-11 primeiro (a do teste); depois as outras, em ordem de idade (Sub-12, Sub-14).
   const others = [...COACH_OTHER_TEAMS].sort((a, b) => a.team.localeCompare(b.team, 'pt-BR', { numeric: true }))
 
   return (
     <WebScreen path="hoje">
-      <header className="flex flex-col gap-1">
-        <p className="text-sm text-muted-foreground">{TODAY}</p>
-        <h1 className="text-[26px] leading-tight font-bold tracking-tight">
-          Olá, <span className="text-primary">{COACH}</span>
-        </h1>
+      {/* Escudo ao lado do nome; em cima, o nome do clube no lugar da data (pedido do Rafael, 18/12). */}
+      <header className="flex items-center gap-3">
+        {/* Escudo num círculo branco, sem sombra; o WhatsApp fica do lado oposto. */}
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white">
+          <ClubCrest size={30} />
+        </span>
+        {/* Nome do clube e "Olá, Marcos" juntos, na altura do círculo (48 px). */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <p className="truncate text-sm leading-4 font-medium text-brand-800">{club.name}</p>
+          <h1 className="text-[26px] leading-8 font-bold tracking-tight">
+            Olá, <span className="text-primary">{COACH}</span>
+          </h1>
+        </div>
+        <WhatsAppButton />
       </header>
 
       <section className="flex flex-col gap-4">

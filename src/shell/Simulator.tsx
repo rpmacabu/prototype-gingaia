@@ -19,7 +19,7 @@ import { DeviceFrame } from './DeviceFrame'
 import { OsIcon } from './OsIcon'
 import { useKeepAppFocus } from './keep-app-focus'
 import { TaskLock, TasksList, TasksTitle, useAutoStart, useGoHome, useRestart } from './TasksPanel'
-import { useStore } from '@/app/store'
+import { currentPersona, store, useStore } from '@/app/store'
 import { chooseClub, useClub } from '@/app/club'
 import { CLUBS, PERSONA_HOME, PERSONA_LABEL, TASKS, type Persona } from '@/app/data'
 import { ClubCrest } from '@/app/components/club-crest'
@@ -57,13 +57,8 @@ export function Simulator() {
   // treinador); o "Recomeçar" sempre, em cima à direita.
   const { introDone, freeMode, run, taskIndex } = useStore()
   const inTest = introDone && !freeMode
-  const [persona, setPersona] = useState<Persona>('treinador')
-  // Ao entrar no modo livre (tour, Explorar sozinho, Recomeçar), volta a ser o treinador.
-  const [freeRun, setFreeRun] = useState(run)
-  if (freeRun !== run) {
-    setFreeRun(run)
-    setPersona('treinador')
-  }
+  // Quem está com o celular no modo livre: guardado na store (o menu, o início e o voltar de cada página dependem dele).
+  const persona = currentPersona(useStore())
   const demo = useDemo()
   const rootRef = useRef<HTMLDivElement>(null)
   // Área onde o card pode ir: a tela menos 16 de respiro em volta (o mesmo dos outros elementos flutuantes).
@@ -204,7 +199,7 @@ export function Simulator() {
               label="Quem está com o celular"
               value={persona}
               onChange={(p) => {
-                setPersona(p as Persona)
+                store.setPersona(p as Persona)
                 goHome(p as Persona)
               }}
               options={(Object.keys(PERSONA_HOME) as Persona[]).map((p) => ({ value: p, label: PERSONA_LABEL[p].split(' (')[0] }))}

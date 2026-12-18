@@ -47,7 +47,7 @@ export function FamilyReviewScreen() {
             <SectionTitle>Em casa</SectionTitle>
             <p className="text-[15px]">{THEO_FAMILY.home}</p>
           </section>
-          <Button size="lg" variant="outline" onClick={() => showToast(`Pedido enviado. O ${COACH} vai combinar um horário`, { id: 'conversa' })}>
+          <Button size="lg" variant="outline" onClick={() => showToast(`Pedido enviado ao ${COACH}`, { id: 'conversa' })}>
             Quero conversar com o treinador
           </Button>
           <section className="flex flex-col gap-1 text-sm text-muted-foreground">

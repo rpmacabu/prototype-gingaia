@@ -48,7 +48,7 @@ export function TeamScreen() {
 }
 
 /** Aviso das turmas inventadas (só a Sub-11 tem dados no protótipo). */
-const notHere = () => showToast(`Neste protótipo só a ${TEAM} está disponível`, { id: 'outra-turma', tone: 'warn' })
+const notHere = () => showToast(`Só a ${TEAM} está disponível`, { id: 'outra-turma', tone: 'warn' })
 
 /** Aba Turmas do app do treinador (/turmas): as turmas dele, em ordem de idade. A Sub-11 abre o Elenco. */
 export function TeamsScreen() {
@@ -238,7 +238,7 @@ function ReviewsBody() {
           </span>
           <span className="truncate text-muted-foreground">Prazo {REVIEW_DEADLINE}</span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
+        <div className="h-1.5 overflow-hidden rounded-full bg-neutral-200">
           <div className="h-full rounded-full bg-neutral-950 transition-[width]" style={{ width: `${(sent / ATHLETES.length) * 100}%` }} />
         </div>
       </div>

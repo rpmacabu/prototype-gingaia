@@ -37,7 +37,7 @@ export function ReviewScreen() {
       return
     }
     store.approve(id)
-    showToast('Avaliação enviada para a coordenação', { id: 'enviada' })
+    showToast('Avaliação enviada à coordenação', { id: 'enviada' })
   }
 
   return (
@@ -60,6 +60,7 @@ export function ReviewScreen() {
     >
       <PageHeader
         over="Avaliação do 2º semestre"
+        overBrand
         title={athlete.fullName}
         sub={`${TEAM} · ${athlete.position}`}
         media={<AthletePhoto athlete={athlete} />}
@@ -115,8 +116,8 @@ export function ReviewScreen() {
         <div className={cn('flex items-start gap-2 rounded-xl p-3 text-sm ring-1 ring-inset', REVIEW_TONE[status])}>
           <HugeiconsIcon icon={CheckmarkCircle02Icon} strokeWidth={2} className="mt-0.5 size-5 shrink-0" />
           <div className="flex flex-col">
-            <span className="font-medium">{REVIEW_LABEL[status]}</span>
-            <span className="opacity-80">
+            <span className="text-base font-medium">{REVIEW_LABEL[status]}</span>
+            <span>
               {status === 'aprovada'
                 ? `Fechada pelo treinador ${COACH}. A família só recebe depois que a coordenação liberar.`
                 : status === 'rascunho'

@@ -81,7 +81,7 @@ export function CoordinationScreen() {
                   {t.covered} de {t.athletes}
                 </span>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
+              <div className="h-1.5 overflow-hidden rounded-full bg-neutral-200">
                 <div className="h-full rounded-full bg-neutral-950" style={{ width: `${(t.covered / t.athletes) * 100}%` }} />
               </div>
             </li>
@@ -140,16 +140,16 @@ export function CoordinationScreen() {
         </div>
 
         {few.length > 0 && (
-          <div className="flex flex-col gap-1 rounded-2xl border border-red-200 bg-red-50 p-4">
-            <span className="text-sm font-medium text-red-700">Poucos registros ({few.length})</span>
-            <p className="text-sm text-muted-foreground">
+          <div className="flex flex-col gap-1 rounded-2xl border border-red-700 bg-red-50 p-4 text-red-700">
+            <span className="text-sm font-medium">Poucos registros ({few.length})</span>
+            <p className="text-sm">
               {few.map((x) => x.fullName).join(' e ')} têm menos de 4 registros no semestre. Combine com o treinador antes de avaliar.
             </p>
           </div>
         )}
 
         {sent.length > 0 && (
-          <div className="flex flex-col gap-1 rounded-2xl border border-green-200 bg-green-50 p-4 text-green-950">
+          <div className="flex flex-col gap-1 rounded-2xl border border-green-700 bg-green-50 p-4 text-green-700">
             <span className="text-sm font-medium">Liberadas ({sent.length})</span>
             <ul className="flex flex-col gap-1 text-sm">
               {sent.map((x) => (

@@ -8,11 +8,11 @@ import type { ReviewStatus } from '../store'
  * neutro = sem ação. Nunca para julgar a nota do atleta (os botões de 1 a 5 ficam neutros).
  */
 export const TONE = {
-  warn: 'bg-yellow-100 text-yellow-900 ring-yellow-300',
-  done: 'bg-green-50 text-green-800 ring-green-200',
-  info: 'bg-blue-50 text-blue-800 ring-blue-200',
-  neutral: 'bg-neutral-100 text-neutral-600 ring-neutral-200',
-  danger: 'bg-red-50 text-red-700 ring-red-200',
+  warn: 'bg-yellow-50 text-yellow-700 ring-yellow-700',
+  done: 'bg-green-50 text-green-700 ring-green-700',
+  info: 'bg-blue-50 text-blue-700 ring-blue-700',
+  neutral: 'bg-neutral-50 text-neutral-700 ring-neutral-700',
+  danger: 'bg-red-50 text-red-700 ring-red-700',
 } as const
 
 /** Etiqueta de cada situação da avaliação. */

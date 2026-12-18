@@ -3,7 +3,9 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useNavigate } from 'react-router'
 import { Button } from '@/components/ui/button'
 import { useDevice } from '@/core/device'
-import { store } from '@/app/store'
+import { currentPersona, store } from '@/app/store'
+import { leaveWeb } from '@/app/components/web'
+import type { Persona } from '@/app/data'
 import { findCard, findText, hideFinger, settle, sleep, tapEl, waitFor } from './autoplay/person'
 
 /**
@@ -40,6 +42,8 @@ function centerIn(el: HTMLElement, reduce: boolean | null) {
 }
 
 type Step = {
+  /** Quem está com o celular nesta parada (padrão: o treinador). */
+  persona?: Persona
   text: string
   /** O que o dedo faz antes de mostrar a parada (trocar de tela). */
   /** `nav`: troca de página sem o dedo (para ir ao painel da coordenação ou ao WhatsApp da família). */
@@ -78,6 +82,9 @@ const STEPS: Step[] = [
   {
     text: 'Quem ainda falta avaliar no semestre.',
     go: async () => {
+      // A tabbar só existe nas raízes das abas: do Elenco, volta a Turmas e então toca em Avaliações.
+      await tapEl(() => document.querySelector('.app-root button[aria-label="Voltar"]'), 'o voltar')
+      await settle()
       await tapEl(() => document.querySelector('.app-root nav[aria-label="Abas do app"] button:nth-child(3)'), 'a aba Avaliações')
       await settle()
     },
@@ -94,6 +101,7 @@ const STEPS: Step[] = [
   { text: 'Quem dá a nota de cada critério é você.', target: q('[data-criterion="passe"]') },
   {
     text: 'A coordenação revisa e libera para a família.',
+    persona: 'coordenacao',
     go: async (nav) => {
       nav('/coordenacao')
       await settle()
@@ -102,6 +110,7 @@ const STEPS: Step[] = [
   },
   {
     text: 'A família autoriza e recebe a avaliação.',
+    persona: 'familia',
     go: async (nav) => {
       nav('/familia')
       await settle()
@@ -161,6 +170,9 @@ function TourRun() {
   const finish = () => {
     alive.current = false
     endTour()
+    // Explorar sozinho volta ao treinador, na Hoje.
+    store.setPersona('treinador')
+    leaveWeb()
     navigate('/hoje', { state: { transition: 'none' } })
   }
   const last = i === STEPS.length - 1
@@ -171,6 +183,11 @@ function TourRun() {
     setBusy(true)
     setBox(null)
     try {
+      // O ator da parada vale antes de trocar de tela: o menu, o início e o voltar da página são dele.
+      const actor = STEPS[n].persona ?? 'treinador'
+      // Troca de ator: histórico novo do navegador, para o voltar do Safari não levar ao mundo do ator anterior.
+      if (currentPersona(store.get()) !== actor) leaveWeb()
+      store.setPersona(actor)
       await STEPS[n].go?.((path) => navigate(path, { state: { transition: 'none' } }))
       const el = await waitFor(STEPS[n].target, 4000)
       if (!alive.current) return
