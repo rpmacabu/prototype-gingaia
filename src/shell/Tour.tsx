@@ -42,7 +42,8 @@ function centerIn(el: HTMLElement, reduce: boolean | null) {
 type Step = {
   text: string
   /** O que o dedo faz antes de mostrar a parada (trocar de tela). */
-  go?: () => Promise<void>
+  /** `nav`: troca de página sem o dedo (para ir ao painel da coordenação ou ao WhatsApp da família). */
+  go?: (nav: (path: string) => void) => Promise<void>
   target: () => HTMLElement | null
 }
 
@@ -90,6 +91,22 @@ const STEPS: Step[] = [
     target: q('[data-tour="rascunho"]'),
   },
   { text: 'Quem dá a nota de cada critério é você.', target: q('[data-criterion="passe"]') },
+  {
+    text: 'A coordenação revisa e libera para a família.',
+    go: async (nav) => {
+      nav('/coordenacao')
+      await settle()
+    },
+    target: q('[data-tour="coordenacao"]'),
+  },
+  {
+    text: 'A família autoriza e recebe a avaliação.',
+    go: async (nav) => {
+      nav('/familia')
+      await settle()
+    },
+    target: () => document.querySelector<HTMLElement>('.app-root [data-bubble="bot"]:last-of-type') ?? q('[data-bubble="bot"]')(),
+  },
 ]
 
 /* Estado do tour, fora do React (a tela inicial liga, o overlay lê). */
@@ -151,7 +168,7 @@ function TourRun() {
     setBusy(true)
     setBox(null)
     try {
-      await STEPS[n].go?.()
+      await STEPS[n].go?.((path) => navigate(path, { state: { transition: 'none' } }))
       const el = await waitFor(STEPS[n].target, 4000)
       if (!alive.current) return
       if (el) centerIn(el, reduce)

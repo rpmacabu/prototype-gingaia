@@ -91,16 +91,19 @@ export function DeviceFrame({
     return () => ro.disconnect()
   }, [])
   const room = space ? Math.min(space.h / frame.outerH, space.w / frame.outerW) : 1
-  const fit = Math.min(1, room)
   useEffect(() => {
     if (space) onRoom?.(room)
   }, [space, room, onRoom])
 
-  const scale = fit * zoom
+  // Sem zoom (pedido do Rafael, 18/12): o aparelho sempre ocupa o espaço do canvas, para mais ou para menos, mas nunca
+  // fica com menos de 640 px de altura (em janela baixa, o canvas rola). `zoom` continua só como multiplicador opcional.
+  const MIN_H = 640
+  const scale = Math.max(room, MIN_H / frame.outerH) * zoom
 
   return (
     // Com zoom maior que o canvas, ele rola; `m-auto` centraliza sem cortar o topo quando sobra espaço.
-    <div ref={box} className="flex size-full overflow-auto p-8">
+    // Respiro relativo à janela (pedido do Rafael, 18/12): 6% da altura em cima e embaixo, 32 px dos lados.
+    <div ref={box} className="flex size-full overflow-auto px-8 py-[6vh]">
       <div className="m-auto shrink-0" style={{ width: even(frame.outerW * scale), height: even(frame.outerH * scale) }}>
         <div className="relative origin-top-left" style={{ width: frame.outerW, height: frame.outerH, transform: `scale(${scale})` }}>
           {/* Sombra do aparelho no canvas, um pouco por dentro do corpo. Mais forte no painel escuro, com um brilho claro

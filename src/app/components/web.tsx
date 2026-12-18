@@ -130,12 +130,20 @@ export function WebScreen({
   const { platform, simulated } = useDevice()
   const web = useWebHistory()
   const [bottomRef, bottomH] = useHeight()
-  const loading = useOpening()
-  const safari = simulated && platform === 'ios'
-  const chrome = simulated && platform === 'android'
+  const opening = useOpening()
   const club = useClub()
   const navigate = useNavigate()
   const location = useLocation()
+  // Canais (decisão do Rafael, 18/12): o treinador usa um app instalado (sem barra de navegador nem endereço); a
+  // coordenação usa o painel web e a família abre o site por link do WhatsApp (com a barra do navegador).
+  const app = /^\/(hoje|turma|atleta|avaliacao)(\/|$)/.test(location.pathname)
+  const ios = simulated && platform === 'ios'
+  const android = simulated && platform === 'android'
+  // `overlay`: o conteúdo começa atrás da barra de status (iPhone sempre; Android quando é o app, sem o Chrome em cima).
+  const overlay = ios || (android && app)
+  const safari = ios && !app
+  const chrome = android && !app
+  const loading = opening && !app
   const home = useHome()
   const parent = parentOf(location.pathname, home)
   const url = `ginga.app/${club.id}/${path}`
@@ -148,18 +156,18 @@ export function WebScreen({
       style={clubVars(club)}
     >
       {/* A cor do topo da página sobe até a barra de status (no iPhone, por trás dela; no Android, a barra e o Chrome). */}
-      <StatusBar backTo={safari && fromApp ? { label: 'WhatsApp', onClick: web.toApp } : undefined} tint={club.palette['50']} />
+      <StatusBar backTo={ios && fromApp ? { label: 'WhatsApp', onClick: web.toApp } : undefined} tint={club.palette['50']} />
       {chrome && <ChromeToolbar url={url} tint={club.palette['50']} line={club.palette['100']} />}
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [will-change:scroll-position]" style={{ paddingTop: safari || chrome ? 0 : 'env(safe-area-inset-top, 0px)' }}>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain [will-change:scroll-position]" style={{ paddingTop: overlay || chrome ? 0 : 'env(safe-area-inset-top, 0px)' }}>
         <div
-          className={cn('ginga-page relative isolate flex min-h-full shrink-0 flex-col gap-6 px-5 *:shrink-0', !safari && 'pt-5', className)}
-          style={{ paddingBottom: bottomH + 24, paddingTop: safari ? 'calc(var(--safe-top) + 20px)' : undefined }}
+          className={cn('ginga-page relative isolate flex min-h-full shrink-0 flex-col gap-6 px-5 *:shrink-0', !overlay && 'pt-5', className)}
+          style={{ paddingBottom: bottomH + 24, paddingTop: overlay ? 'calc(var(--safe-top) + 20px)' : undefined }}
         >
           {/* Um toque da cor do clube no alto da página, sumindo no branco. No iPhone começa atrás da barra de status. */}
           <div
             aria-hidden
             className="pointer-events-none absolute inset-x-0 top-0 -z-10 bg-linear-to-b from-brand-50 from-30% to-transparent"
-            style={{ height: safari ? 'calc(var(--safe-top) + 14rem)' : '14rem' }}
+            style={{ height: overlay ? 'calc(var(--safe-top) + 14rem)' : '14rem' }}
           />
           {/* Topo do site, numa linha só: voltar (sobe para a página-mãe na estrutura do site, não pelo histórico), o escudo do
               clube no meio e o menu, que abre a folha com as outras áreas. Na raiz de cada perfil, sem voltar. */}
@@ -210,7 +218,7 @@ export function WebScreen({
         {footer && <div className="ginga-page flex flex-col gap-2">{footer}</div>}
         {safari && <SafariBar host={host} canGoBack={web.canGoBack} onBack={web.back} />}
       </div>
-      {chrome && <EdgeBack onBack={fromApp || web.canGoBack ? web.back : undefined} />}
+      {android && <EdgeBack onBack={fromApp || web.canGoBack ? web.back : undefined} />}
       {/* Abrindo pelo link: a página em branco com a barra de progresso do navegador, por um instante. */}
       {loading && <PageLoading chrome={chrome} />}
     </div>
@@ -536,7 +544,7 @@ export function PageHeader({ over, title, sub, media }: { over?: string; title: 
         <div className="flex min-w-0 flex-col gap-0.5">
           {/* Contexto (turma · posição) sem a cor do clube: o peso da fonte separa do nome. */}
           {over && <p className="truncate text-sm font-semibold text-neutral-700">{over}</p>}
-          <h1 className="font-heading text-[26px] leading-tight font-bold tracking-tight">{title}</h1>
+          <h1 className="font-heading text-[26px] leading-tight font-bold tracking-tight text-balance">{title}</h1>
           {sub && <p className="truncate text-sm text-muted-foreground">{sub}</p>}
         </div>
       </header>
@@ -545,7 +553,7 @@ export function PageHeader({ over, title, sub, media }: { over?: string; title: 
     <header className="flex flex-col gap-1">
       {over && <p className="truncate text-sm font-medium text-brand-800">{over}</p>}
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h1 className="font-heading text-[26px] leading-tight font-bold tracking-tight">{title}</h1>
+        <h1 className="font-heading text-[26px] leading-tight font-bold tracking-tight text-balance">{title}</h1>
         {sub && <p className="text-sm text-muted-foreground">{sub}</p>}
       </div>
     </header>

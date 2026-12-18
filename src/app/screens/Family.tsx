@@ -19,7 +19,7 @@ export function FamilyReviewScreen() {
     <WebScreen path="familia/theo">
       <PageHeader
         over={TEAM}
-        title="Como foi o semestre do Theo"
+        title="O semestre do Theo"
         sub={`2º semestre de 2026 · treinador ${COACH}`}
         media={<AthleteAvatar athlete={findAthlete('theo-a')!} className="size-14 text-lg" />}
       />

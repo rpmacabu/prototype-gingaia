@@ -89,7 +89,7 @@ export function CoordinationScreen() {
         </ul>
       </section>
 
-      <section className="flex flex-col gap-3">
+      <section data-tour="coordenacao" className="flex flex-col gap-3">
         <div className="flex flex-col gap-1">
           <SectionTitle>Avaliações do semestre · {TEAM}</SectionTitle>
           <p className="text-sm text-muted-foreground">

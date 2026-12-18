@@ -28,7 +28,8 @@ export function ClubCrest({ size = 24, club }: { size?: number; club?: Club }) {
           </>
         )}
         {c.crest === 'faixa' && <rect y="9" width="24" height="5" fill="#fff" />}
-        {c.crest === 'diagonal' && <path d="M-2 18 18 -2h5L3 18z" fill="#fff" />}
+        {/* Faixa diagonal com o eixo no centro da bola (x + y = 23,5), mesma largura do começo ao fim, recortada pelo escudo. */}
+        {c.crest === 'diagonal' && <path d="M-2 23 23 -2h5L3 23z" fill="#fff" />}
       </g>
       <path d={SHIELD} fill="none" stroke={c.color} strokeWidth="1.2" />
       <circle cx="12" cy="11.5" r="4.2" fill="#fff" stroke={c.color} strokeWidth="1.2" />

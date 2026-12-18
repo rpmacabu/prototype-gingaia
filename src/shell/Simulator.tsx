@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useDragControls, useMotionValue } from 'motion/react'
 import { flushSync } from 'react-dom'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Cancel01Icon, CheckListIcon, DragDropVerticalIcon, ReloadIcon, MinusSignIcon, Moon02Icon, PlusSignIcon, Sun03Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, CheckListIcon, DragDropVerticalIcon, ReloadIcon, Moon02Icon, Sun03Icon } from '@hugeicons/core-free-icons'
 import { cn } from '@/lib/utils'
 import { DEVICE_MODELS, DeviceProvider, deviceModel } from '@/core/device'
 import { AppViewport } from '@/app/AppViewport'
@@ -21,7 +21,7 @@ import { useKeepAppFocus } from './keep-app-focus'
 import { TaskLock, TasksList, TasksTitle, useAutoStart, useGoHome, useRestart } from './TasksPanel'
 import { useStore } from '@/app/store'
 import { chooseClub, useClub } from '@/app/club'
-import { CLUBS, TASKS } from '@/app/data'
+import { CLUBS, PERSONA_HOME, PERSONA_LABEL, TASKS, type Persona } from '@/app/data'
 import { ClubCrest } from '@/app/components/club-crest'
 
 const read = (key: string) => {
@@ -42,12 +42,9 @@ const write = (key: string, value: string) => {
 /** Respiro entre o card de tarefas arrastado e as bordas da tela (o mesmo dos outros elementos flutuantes, 16). */
 const EDGE = 16
 
-/** Zoom do celular, por cima do tamanho que cabe na tela: só para aumentar, até 150%. */
-const ZOOM_STEPS = [1, 1.25, 1.5]
-
 /**
  * Versão desktop: o celular na moldura, no meio do canvas. Em cima à direita, o aparelho (iPhone 18 Pro ou Galaxy S25, em
- * abas com o logo do sistema) e o tema do painel (escuro por padrão); embaixo à direita, o zoom; à esquerda, o card
+ * abas com o logo do sistema) e o tema do painel (escuro por padrão); à esquerda, o card
  * com as tarefas do teste.
  */
 export function Simulator() {
@@ -60,6 +57,13 @@ export function Simulator() {
   // treinador); o "Recomeçar" sempre, em cima à direita.
   const { introDone, freeMode, run, taskIndex } = useStore()
   const inTest = introDone && !freeMode
+  const [persona, setPersona] = useState<Persona>('treinador')
+  // Ao entrar no modo livre (tour, Explorar sozinho, Recomeçar), volta a ser o treinador.
+  const [freeRun, setFreeRun] = useState(run)
+  if (freeRun !== run) {
+    setFreeRun(run)
+    setPersona('treinador')
+  }
   const demo = useDemo()
   const rootRef = useRef<HTMLDivElement>(null)
   // Área onde o card pode ir: a tela menos 16 de respiro em volta (o mesmo dos outros elementos flutuantes).
@@ -110,25 +114,11 @@ export function Simulator() {
   }, [])
   const [deviceId, setDeviceId] = useState(() => deviceModel(read('gingaia:device')).id)
   const device = deviceModel(deviceId)
-  // Zoom: por padrão, o passo que mais se aproxima de preencher o canvas sem passar dele (com a janela grande, o
-  // celular cresce para 125% ou 150%). Escolhido nos botões, fica salvo; o botão do meio volta para o automático.
-  const [room, setRoom] = useState(1)
-  const [chosenZoom, setChosenZoom] = useState<number | null>(() => {
-    const z = Number(read('gingaia:zoom-choice'))
-    return ZOOM_STEPS.includes(z) ? z : null
-  })
-  const autoZoom = ZOOM_STEPS.filter((s) => s <= Math.max(1, room) + 0.001).at(-1) ?? 1
-  const zoom = chosenZoom ?? autoZoom
 
   const pickDevice = (id: string) => {
     setDeviceId(id)
     write('gingaia:device', id)
   }
-  const pickZoom = (z: number | null) => {
-    setChosenZoom(z)
-    write('gingaia:zoom-choice', z === null ? '' : String(z))
-  }
-  const i = ZOOM_STEPS.indexOf(zoom)
 
   // Modo escuro só do painel (fundo, tarefas, aparelho, zoom): o celular continua no tema dele. Começa escuro; o claro
   // fica salvo quando escolhido. A classe `dark` vai em cada peça do painel, não na raiz, para não escurecer o app.
@@ -156,7 +146,7 @@ export function Simulator() {
         <DeviceProvider device={device}>
           {/* Sem `key` por aparelho: na troca, o app continua onde estava (tela, rolagem, bloqueio da tarefa), sem
               remontar. Remontar fazia o véu desfocado do bloqueio sumir e voltar com fade, e a tela piscava. */}
-          <DeviceFrame device={device} zoom={zoom} dark={panelDark} onRoom={setRoom}>
+          <DeviceFrame device={device} dark={panelDark}>
             <AppViewport />
             {/* Fora de uma tarefa, a tela fica bloqueada (ver TaskLock). */}
             <TaskLock />
@@ -189,7 +179,7 @@ export function Simulator() {
         )}
       </AnimatePresence>
 
-      {/* Modo livre (só a trilha do treinador): o clube (white label), em cima à esquerda. */}
+      {/* Modo livre: o clube (white label) e quem está com o celular, em cima à esquerda. */}
       <AnimatePresence initial={false}>
         {freeMode && (
           <motion.div
@@ -205,9 +195,18 @@ export function Simulator() {
               value={club.id}
               onChange={(id) => {
                 chooseClub(id)
-                goHome('treinador')
+                goHome(persona)
               }}
               options={CLUBS.map((c) => ({ value: c.id, label: c.name, icon: <ClubCrest club={c} size={22} /> }))}
+            />
+            <TextSegments
+              label="Quem está com o celular"
+              value={persona}
+              onChange={(p) => {
+                setPersona(p as Persona)
+                goHome(p as Persona)
+              }}
+              options={(Object.keys(PERSONA_HOME) as Persona[]).map((p) => ({ value: p, label: PERSONA_LABEL[p].split(' (')[0] }))}
             />
           </motion.div>
         )}
@@ -315,22 +314,6 @@ export function Simulator() {
       {/* Easter egg no canto de baixo à esquerda (mouse parado ali): botão de confete. */}
       <ConfettiEgg className={panel} show={testDone} />
 
-      {/* Zoom, embaixo à direita. */}
-      <div
-        role="group"
-        aria-label="Zoom do celular"
-        className={cn('absolute right-4 bottom-4 z-10 flex items-center rounded-4xl border bg-background', panel)}
-      >
-        <Button variant="ghost" size="icon-lg" aria-label="Diminuir zoom" disabled={i <= 0} onClick={() => pickZoom(ZOOM_STEPS[i - 1])}>
-          <HugeiconsIcon icon={MinusSignIcon} strokeWidth={2} />
-        </Button>
-        <Button variant="ghost" className="w-14 tabular-nums" title="Ajustar à tela" onClick={() => pickZoom(null)}>
-          {Math.round(zoom * 100)}%
-        </Button>
-        <Button variant="ghost" size="icon-lg" aria-label="Aumentar zoom" disabled={i >= ZOOM_STEPS.length - 1} onClick={() => pickZoom(ZOOM_STEPS[i + 1])}>
-          <HugeiconsIcon icon={PlusSignIcon} strokeWidth={2} />
-        </Button>
-      </div>
     </div>
   )
 }
@@ -372,6 +355,35 @@ function RestartButton({ onRestart, panelClass }: { onRestart: () => void; panel
         </div>
       </PopoverContent>
     </Popover>
+  )
+}
+
+/** Segmentado de texto (quem está com o celular, no modo livre): o mesmo trilho do IconSegments, com o ativo em cinza. */
+function TextSegments({
+  label,
+  value,
+  onChange,
+  options,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  options: { value: string; label: string }[]
+}) {
+  return (
+    <Tabs value={value} onValueChange={(v) => onChange(String(v))}>
+      <TabsList aria-label={label} className="h-auto border bg-background p-[3px]">
+        {options.map((o) => (
+          <TabsTrigger
+            key={o.value}
+            value={o.value}
+            className="h-8 rounded-full px-3 text-muted-foreground data-active:bg-neutral-600 data-active:text-white dark:text-foreground/55 dark:data-active:border-transparent dark:data-active:bg-foreground/25 dark:data-active:text-foreground"
+          >
+            {o.label}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+    </Tabs>
   )
 }
 

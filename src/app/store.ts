@@ -64,6 +64,9 @@ type State = {
   introDone: boolean
   freeMode: boolean
   run: number
+  /** Sobe a cada começo de tarefa: as telas remontam (o "Parar" do "Ver fazendo" volta tudo ao começo, até a
+   * marcação e a folha abertas na página). */
+  epoch: number
 }
 
 let seq = 0
@@ -158,6 +161,7 @@ const initial = (run = 0): State => ({
   introDone: false,
   freeMode: false,
   run,
+  epoch: 0,
 })
 
 /**
@@ -400,7 +404,7 @@ export const store = {
       patch.grades = { 'theo-a': { ...THEO_GRADES } }
       patch.reviews = { ...fresh.reviews, 'theo-a': task.id === 'liberar' ? 'aprovada' : 'aguardando-familia' }
     }
-    set({ ...patch, taskStarted: true })
+    set({ ...patch, taskStarted: true, epoch: state.epoch + 1 })
   },
   endTask(status: TaskStatus) {
     const done = TASKS[state.taskIndex]

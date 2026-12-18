@@ -1,6 +1,6 @@
 /**
- * Dados do protótipo do Ginga IA. Tudo fictício: o clube (Serra Azul FC), os adultos (treinador Marcos, coordenadora
- * Renata, a mãe Paula) e os atletas, que aparecem só com o primeiro nome (e a inicial, quando há dois iguais).
+ * Dados do protótipo do Ginga IA. Tudo fictício: o clube (Serra Azul FC), os adultos (treinador Marcos, coordenador
+ * Renato, a mãe Paula) e os atletas, que aparecem só com o primeiro nome (e a inicial, quando há dois iguais).
  * "Hoje" é terça-feira, 15/12/2026, fim do segundo semestre. A coordenação pediu as avaliações até sexta, 18/12.
  *
  * O conteúdo fica em arquivos na pasta `content/` (ver content/README.md), no estilo do Statamic: JSON para dados e
@@ -23,7 +23,7 @@ export type CriterionId = (typeof CRITERION_IDS)[number]
 const PERSONAS = ['treinador', 'coordenacao', 'familia'] as const
 export type Persona = (typeof PERSONAS)[number]
 
-/** As 5 tarefas do conteúdo, na ordem (o teste usa só as 3 do treinador, ver TASKS). O texto vem de content/tarefas/. */
+/** As 5 tarefas, na ordem do teste. O texto vem de content/tarefas/. */
 const TASK_IDS = ['registrar', 'lembrete', 'avaliar', 'liberar', 'familia'] as const
 export type TaskId = (typeof TASK_IDS)[number]
 
@@ -84,7 +84,7 @@ export const COACH = clube.treinador
 /** Nome completo e foto do treinador (menu do site, aba Você e áudios no WhatsApp). */
 export const COACH_FULL = clube.treinadorNomeCompleto
 export const COACH_PHOTO = clube.fotoDoTreinador
-export const COORDINATOR = clube.coordenadora
+export const COORDINATOR = clube.coordenador
 export const PARENT = clube.responsavel
 export const TODAY = clube.hoje
 /** Data de hoje no protótipo (AAAA-MM-DD), a mesma que conta os dias desde o último registro. */
@@ -110,6 +110,13 @@ export const PERSONA_HOME: Record<Persona, string> = {
   treinador: '/',
   coordenacao: '/coordenacao',
   familia: '/familia',
+}
+
+/** Quem está com o celular em cada tarefa, no selo do card ("Você é ..."). */
+export const PERSONA_ACTOR: Record<Persona, string> = {
+  treinador: `Você é ${COACH}, treinador`,
+  coordenacao: `Você é ${COORDINATOR}, coordenador`,
+  familia: `Você é ${PARENT}, mãe do Theo`,
 }
 
 export const PERSONA_LABEL: Record<Persona, string> = {
@@ -344,8 +351,5 @@ const ALL_TASKS = Object.entries(taskFiles)
 if (ALL_TASKS.map((t) => t.id).join() !== TASK_IDS.join()) {
   throw new Error(`content/tarefas: precisa das tarefas ${TASK_IDS.join(', ')}, nessa ordem (o número no começo do nome do arquivo).`)
 }
-/**
- * O teste segue só a trilha do treinador (decisão do Rafael, 18/12): as tarefas 1 a 3. As da coordenação (4) e da
- * família (5) continuam em content/tarefas e as páginas delas no código, mas sem caminho no teste.
- */
-export const TASKS = ALL_TASKS.filter((t) => t.persona === 'treinador')
+/** As 5 tarefas: 1 a 3 do treinador, 4 da coordenação e 5 da família (decisão do Rafael, 18/12, opção A). */
+export const TASKS = ALL_TASKS

@@ -3,12 +3,12 @@ import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
 import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Loading03Icon, PlayIcon, StopIcon, Tick02Icon } from '@hugeicons/core-free-icons'
+import { Loading03Icon, ManagerIcon, PlayIcon, StopIcon, Tick02Icon, UserLove01Icon, WhistleIcon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { useDevice } from '@/core/device'
 import { cn } from '@/lib/utils'
-import { PERSONA_HOME, PERSONA_LABEL, TASKS, type Persona } from '@/app/data'
+import { PERSONA_ACTOR, PERSONA_HOME, PERSONA_LABEL, TASKS, type Persona } from '@/app/data'
 import { forgetClub } from '@/app/club'
 import { store, useStore } from '@/app/store'
 import { CYCLE_ORDER, TestIcon } from './test-icons'
@@ -55,7 +55,8 @@ export function useAutoStart() {
 /**
  * A tarefa da vez foi cumprida (pedido do Rafael, 18/12: deixar claro quando a pessoa conseguiu). Vale também pelo
  * "Ver fazendo" e pelo Play. 1: registros guardados depois do "Está certo" (áudio ou texto). 2: a página do Heitor
- * Barbosa aberta. 3: a avaliação do Theo Almeida enviada para a coordenação.
+ * Barbosa aberta. 3: a avaliação do Theo Almeida enviada para a coordenação. 4: a avaliação do Theo liberada pela
+ * coordenação para a família. 5: a devolutiva do Theo aberta pela família, depois de autorizar.
  */
 export function useTaskSuccess() {
   const s = useStore()
@@ -65,8 +66,13 @@ export function useTaskSuccess() {
   if (task.id === 'registrar') return s.audioStep === 'done' && s.newNotes.length > 0
   if (task.id === 'lembrete') return pathname === '/atleta/heitor'
   if (task.id === 'avaliar') return s.reviews['theo-a'] === 'aprovada'
+  if (task.id === 'liberar') return s.reviews['theo-a'] === 'aguardando-familia' || s.reviews['theo-a'] === 'liberada'
+  if (task.id === 'familia') return s.familyRead && !!s.consent['theo-a']
   return false
 }
+
+/** Ícone de cada ator no selo do card (só traço). */
+const ACTOR_ICON = { treinador: WhistleIcon, coordenacao: ManagerIcon, familia: UserLove01Icon } as const
 
 /** Círculo verde com o check, entrando com o mesmo pulo do logo da tela inicial. */
 function SuccessMark() {
@@ -224,9 +230,16 @@ export function TasksList({ onStart, allowDemo, footer }: { onStart?: () => void
       </Button>
     </div>
   ) : freeMode ? (
-    // Modo livre (versão celular): só a trilha do treinador e o Recomeçar.
+    // Modo livre (versão celular): quem está com o celular (treinador, coordenação, família) e o Recomeçar.
     <div className="flex flex-col gap-3">
-      <Button variant="outline" onClick={restart}>
+      <div className="flex flex-col gap-2">
+        {(Object.keys(PERSONA_HOME) as Persona[]).map((p) => (
+          <Button key={p} variant="outline" className="justify-start" onClick={() => goHome(p)}>
+            {PERSONA_LABEL[p]}
+          </Button>
+        ))}
+      </div>
+      <Button variant="ghost" onClick={restart}>
         Recomeçar
       </Button>
     </div>
@@ -306,7 +319,7 @@ export function TasksList({ onStart, allowDemo, footer }: { onStart?: () => void
             {intro ? null : freeMode ? (
               // O título do card já diz "Modo livre".
               <p className="text-sm text-muted-foreground">
-                Explore a trilha do treinador. Recomeçar volta para a tela inicial.
+                Escolha quem está com o celular. Recomeçar volta para a tela inicial.
               </p>
             ) : task ? (
               <>
@@ -334,7 +347,11 @@ export function TasksList({ onStart, allowDemo, footer }: { onStart?: () => void
                   </div>
                 )}
                 <section className="flex flex-col gap-2">
-                  <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{PERSONA_LABEL[task.persona]}</span>
+                  {/* Quem está com o celular nesta tarefa (pedido do Rafael, 18/12): selo neutro com ícone e o papel. */}
+                  <span className="flex w-fit items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-foreground">
+                    <HugeiconsIcon icon={ACTOR_ICON[task.persona]} strokeWidth={1.8} className="size-4 text-muted-foreground" />
+                    {PERSONA_ACTOR[task.persona]}
+                  </span>
                   <h3 className="font-heading text-base font-medium">{task.title}</h3>
                   <p className="text-sm text-muted-foreground">
                     {task.scenario} {task.ask}

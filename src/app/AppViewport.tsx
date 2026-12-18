@@ -14,6 +14,7 @@ import { HomeScreen } from './screens/Home'
 import { ReviewScreen } from './screens/Review'
 import { CoordinationScreen } from './screens/Coordination'
 import { FamilyReviewScreen } from './screens/Family'
+import { useStore } from './store'
 
 /** Telas de partida de cada perfil (conversas do treinador, painel da coordenação, conversa da família): trocar entre
  * elas não anima, como trocar de aba. */
@@ -81,6 +82,7 @@ const screenKey = (path: string) => (path === '/turma/avaliacoes' ? '/turma' : p
 export function AppViewport() {
   const { device, simulated } = useDevice()
   const location = useLocation()
+  const { epoch } = useStore()
   const dir = useNavDirection(location.key, (location.state as { back?: boolean } | null)?.back)
   // Sem animação: troca de aba (quem navega pede `transition: 'none'`). Voltar (navigate(-1), voltar do navegador) volta
   // para uma entrada que pode ter sido aberta sem animação (ex.: a aba Buscar); aí o `state` dela não vale e a volta
@@ -116,7 +118,7 @@ export function AppViewport() {
       <div className="absolute inset-0 overflow-hidden">
         <AnimatePresence initial={false} mode="popLayout" custom={{ d: dir, none, cover }}>
           <motion.div
-            key={screenKey(location.pathname)}
+            key={`${screenKey(location.pathname)}#${epoch}`}
             data-screen={location.pathname}
             className="absolute inset-0"
             custom={{ d: dir, none, cover }}

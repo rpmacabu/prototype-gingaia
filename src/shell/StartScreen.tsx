@@ -156,7 +156,7 @@ export function StartScreen({ onTest, onExplore, padBottom }: { onTest: () => vo
               <div className="flex flex-col items-center gap-3 text-center">
                 <GingaMark className="size-16" />
                 <h1 className="font-heading text-2xl font-bold">{PRODUCT_NAME}</h1>
-                <p className="text-[15px] text-neutral-600">O assistente do treinador</p>
+                <p className="text-[15px] text-neutral-600">Treinador, clube e família juntos</p>
               </div>
               <ClubPicker
                 value={pick}
