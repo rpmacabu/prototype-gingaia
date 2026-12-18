@@ -96,10 +96,11 @@ function RosterScreen({ embedded }: { embedded?: boolean }) {
             ? s.newNotes.some((n) => n.athlete === x.id)
             : true,
     )
-    .sort((x, y) => x.fullName.localeCompare(y.fullName))
+    // Sem registro: quem está há mais tempo primeiro (a tarefa 2 pede o mais esquecido). As outras, por nome.
+    .sort((x, y) => (filter === 'sem-registro' ? lastDays(s, y.id) - lastDays(s, x.id) : 0) || x.fullName.localeCompare(y.fullName))
 
   const rosterList = (
-      <ul className="-mx-2 flex flex-col">
+      <ul data-tour="elenco" className="-mx-2 flex flex-col">
       {list.map((x) => (
         <li key={x.id} className="relative after:absolute after:right-2 after:bottom-0 after:left-15 after:h-px after:bg-border last:after:hidden">
           <button type="button" onClick={() => navigate(`/atleta/${x.id}`)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left active:bg-muted">
@@ -139,7 +140,7 @@ function RosterScreen({ embedded }: { embedded?: boolean }) {
                 onClick={() => setPos(p)}
                 className={cn(
                   'shrink-0 rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors',
-                  on ? 'bg-primary text-primary-foreground' : 'bg-neutral-100 text-neutral-700 active:bg-neutral-200',
+                  on ? 'bg-neutral-950 text-white' : 'bg-neutral-100 text-neutral-700 active:bg-neutral-200',
                 )}
               >
                 {p ?? 'Todos'}
@@ -193,7 +194,7 @@ function ReviewsBody() {
           <span className="truncate text-muted-foreground">Prazo {REVIEW_DEADLINE}</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-neutral-100">
-          <div className="h-full rounded-full bg-primary transition-[width]" style={{ width: `${(sent / ATHLETES.length) * 100}%` }} />
+          <div className="h-full rounded-full bg-neutral-950 transition-[width]" style={{ width: `${(sent / ATHLETES.length) * 100}%` }} />
         </div>
       </div>
 
@@ -201,7 +202,7 @@ function ReviewsBody() {
         const list = ATHLETES.filter((x) => g.states.includes(s.reviews[x.id])).sort((x, y) => x.fullName.localeCompare(y.fullName))
         if (list.length === 0) return null
         return (
-          <section key={g.title} className="flex flex-col gap-2">
+          <section key={g.title} data-tour={`grupo-${g.states[0]}`} className="flex flex-col gap-2">
             <SectionTitle aside={`${list.length}`}>{g.title}</SectionTitle>
             {g.hint && <p className="-mt-1 truncate text-sm text-muted-foreground">{g.hint}</p>}
             <ul className="flex flex-col overflow-hidden rounded-2xl border">

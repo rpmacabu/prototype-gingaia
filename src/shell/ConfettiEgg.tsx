@@ -9,10 +9,12 @@ import { Button } from '@/components/ui/button'
 /**
  * Easter egg (só no desktop): com o mouse perto da quina de baixo à esquerda, sai na diagonal um botão redondo
  * flutuante, só com o ícone de festa (no estilo do zoom e dos switches do painel). O clique solta confete do meio do
- * topo da tela (canvas-confetti). Só por graça.
+ * topo da tela (canvas-confetti). Só por graça. Com `show` (tela final das tarefas), fica à mostra sem o mouse.
  */
-export function ConfettiEgg({ className }: { className?: string }) {
-  const [open, setOpen] = useState(false)
+export function ConfettiEgg({ className, show }: { className?: string; show?: boolean }) {
+  const [hover, setOpen] = useState(false)
+  // Na tela final das tarefas ele sai sozinho; ao sair dela, volta para trás da quina (pedido do Rafael, 18/12).
+  const open = hover || !!show
   const timer = useRef<number>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
 

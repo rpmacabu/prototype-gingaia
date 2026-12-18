@@ -1,5 +1,5 @@
 import type { TaskId } from '@/app/data'
-import { findCard, findText, pause, settle, sleep, tapEl, waitFor } from './person'
+import { findCard, findText, pause, reveal, settle, sleep, tapEl, waitFor } from './person'
 
 /**
  * Roteiros do Play, um por tarefa: o caminho de quem acerta, no ritmo de uma pessoa. Os elementos são achados pelo
@@ -29,9 +29,8 @@ export const SCRIPTS: Record<TaskId, () => Promise<void>> = {
   async registrar() {
     await openChat()
     await tapEl(text('Gravar áudio'), 'o microfone')
-    await sleep(4200)
-    await tapEl(text('Enviar áudio'), 'o botão de enviar o áudio')
-    await botAnswer('Theo Almeida')
+    // A gravação para e envia sozinha aos 3 s, como para a pessoa: o Play só espera a resposta do Ginga.
+    await waitFor(() => findText('Theo Almeida'), 9000)
     await pause(900)
     await tapEl(text('Theo Almeida'), 'o Theo Almeida')
     await botAnswer('Está certo')
@@ -39,11 +38,20 @@ export const SCRIPTS: Record<TaskId, () => Promise<void>> = {
     await tapEl(text('Está certo'), 'o Está certo')
     await sleep(1800)
   },
-  // Lê o lembrete e abre a página Hoje, onde aparecem os atletas sem registro.
+  // Lembrete → Hoje → pendência de quem está sem registro → o primeiro da lista (o Heitor, há mais tempo) → a ficha dele.
   async lembrete() {
     await openChat()
     await pause(1300)
     await openLink('Abrir o Ginga')
+    await pause(900)
+    await tapEl(() => document.querySelector('.app-root [data-pendencia="sem-registro"]'), 'a pendência de quem está sem registro')
+    await settle()
+    await pause(1100)
+    await tapEl(() => findCard(['Heitor Barbosa'], 'button'), 'o Heitor Barbosa')
+    await settle()
+    await pause(1200)
+    // Rola até o que já foi anotado sobre ele, com o dedo na área livre da tela.
+    await reveal(document.querySelector('.app-root [data-screen] section:last-of-type'))
     await pause(1500)
   },
   // Link das avaliações → Theo A. → conceito em cada critério → Enviar para a coordenação.

@@ -58,7 +58,7 @@ function TeamCard({
   const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
   const count = (pending.forgotten > 0 ? 1 : 0) + (pending.drafts > 0 ? 1 : 0) + (pending.noConsent > 0 ? 1 : 0)
   return (
-    <section className="overflow-hidden rounded-2xl border" data-turma={team}>
+    <section className="overflow-hidden rounded-2xl border" data-turma={team} data-tour={`turma-${team}`}>
       {/* Cabeçalho (sempre visível): abre e fecha. */}
       <button
         type="button"
@@ -76,10 +76,6 @@ function TeamCard({
           </span>
           <span className="truncate text-[13px] text-muted-foreground tabular-nums">
             {athletes} atletas · {closed} de {athletes} avaliações{count === 0 && ' · nada pendente'}
-          </span>
-          {/* Progresso das avaliações: cor do clube sobre trilho cinza (andamento, sem julgamento). */}
-          <span className="mt-1.5 h-1 overflow-hidden rounded-full bg-neutral-100" aria-hidden>
-            <span className="block h-full rounded-full bg-primary" style={{ width: `${(closed / athletes) * 100}%` }} />
           </span>
         </span>
         <ChevronDown strokeWidth={1.75} className={cn('size-5 shrink-0 text-neutral-400 transition-transform duration-200 motion-reduce:transition-none', open && 'rotate-180')} />
@@ -116,7 +112,7 @@ function TeamCard({
             <button
               type="button"
               onClick={() => go('turma')}
-              className="flex w-full items-center gap-3 border-t border-brand-100 bg-brand-50 px-4 py-3 text-left active:bg-brand-100"
+              className="flex w-full items-center gap-3 border-t border-neutral-200 bg-neutral-100 px-4 py-3 text-left active:bg-neutral-200"
             >
               <span className="flex-1 text-[15px] font-medium text-primary">Ver turma</span>
               <ChevronRight strokeWidth={1.75} className="size-5 shrink-0 text-primary" />

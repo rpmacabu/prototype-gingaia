@@ -1,21 +1,22 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion, useAnimate, useReducedMotion } from 'motion/react'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Loading03Icon, PlayIcon } from '@hugeicons/core-free-icons'
+import { Loading03Icon, PlayIcon, StopIcon, Tick02Icon } from '@hugeicons/core-free-icons'
 import { Button } from '@/components/ui/button'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { useDevice } from '@/core/device'
 import { cn } from '@/lib/utils'
-import { CLUBS, PERSONA_HOME, PERSONA_LABEL, TASKS, type Persona } from '@/app/data'
-import { chooseClub } from '@/app/club'
-import { ClubCrest } from '@/app/components/club-crest'
+import { PERSONA_HOME, PERSONA_LABEL, TASKS, type Persona } from '@/app/data'
+import { forgetClub } from '@/app/club'
 import { store, useStore } from '@/app/store'
 import { CYCLE_ORDER, TestIcon } from './test-icons'
-import { setPlaying, useDemo, usePlaying } from './autoplay/demo'
-import { hideFinger, sleep } from './autoplay/person'
+import { isPlaying, setPlaying, useDemo, usePlaying } from './autoplay/demo'
+import { hideFinger, resetStop, sleep, stopRun, STOPPED } from './autoplay/person'
 import { SCRIPTS } from './autoplay/scripts'
+import { EndScreen, StartScreen } from './StartScreen'
+import { endTour } from './Tour'
 
 /** Leva o app à tela de partida de quem está com o celular na tarefa da vez (ou na do perfil pedido), sem animação. */
 export function useGoHome() {
@@ -28,57 +29,75 @@ export function useGoHome() {
   }
 }
 
-/** O card não tem mais a introdução: já abre na tarefa 1. As boas-vindas ficam só dentro do celular (TaskLock). */
-function useIntro() {
+/**
+ * Sem "Começar" (pedido do Rafael, 18/12): no teste, a tarefa da vez começa sozinha, ao entrar no teste e a cada
+ * "Próxima". O celular vai para o ponto de partida dela. Com participante, quem modera pede para ler a tarefa antes.
+ */
+export function useAutoStart() {
+  const { introDone, freeMode, taskIndex, taskStarted } = useStore()
+  const goHome = useGoHome()
+  const pending = introDone && !freeMode && !taskStarted && !!TASKS[taskIndex]
+  useEffect(() => {
+    if (!pending) return
+    store.startTask()
+    goHome()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pending, taskIndex])
+  // Fim das tarefas: por baixo da tela final, o app volta ao WhatsApp, para a barra de status não mostrar a cor e o
+  // "◀ WhatsApp" da página em que a última tarefa terminou (como na tela inicial).
+  const done = introDone && !freeMode && !TASKS[taskIndex]
+  useEffect(() => {
+    if (done) goHome('treinador')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done])
+}
+
+/**
+ * A tarefa da vez foi cumprida (pedido do Rafael, 18/12: deixar claro quando a pessoa conseguiu). Vale também pelo
+ * "Ver fazendo" e pelo Play. 1: registros guardados depois do "Está certo" (áudio ou texto). 2: a página do Heitor
+ * Barbosa aberta. 3: a avaliação do Theo Almeida enviada para a coordenação.
+ */
+export function useTaskSuccess() {
+  const s = useStore()
+  const { pathname } = useLocation()
+  const task = TASKS[s.taskIndex]
+  if (!task || !s.taskStarted || s.freeMode) return false
+  if (task.id === 'registrar') return s.audioStep === 'done' && s.newNotes.length > 0
+  if (task.id === 'lembrete') return pathname === '/atleta/heitor'
+  if (task.id === 'avaliar') return s.reviews['theo-a'] === 'aprovada'
   return false
 }
 
-/** Escolha do clube na tela inicial: os três clubes fictícios, com escudo e nome, um por linha. */
-function ClubPicker({ value, onChange, missing }: { value: string | null; onChange: (id: string) => void; missing: boolean }) {
+/** Círculo verde com o check, entrando com o mesmo pulo do logo da tela inicial. */
+function SuccessMark() {
+  const reduce = useReducedMotion()
+  const [scope, animate] = useAnimate()
+  useEffect(() => {
+    if (reduce || !scope.current) return
+    void animate(scope.current, { scale: [0.7, 1], rotate: [-15, 0] }, { type: 'spring', stiffness: 520, damping: 14, mass: 0.6 })
+  }, [reduce, animate, scope])
   return (
-    <div role="radiogroup" aria-label="Clube" className="flex w-full flex-col gap-2">
-      <span className={cn('text-left text-sm font-medium', missing && 'text-red-600')}>Escolha o clube</span>
-      {CLUBS.map((c) => {
-        const on = c.id === value
-        return (
-          <button
-            key={c.id}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onChange(c.id)}
-            className={cn(
-              'flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left text-[15px] font-medium transition-colors',
-              !on && (missing ? 'border-red-400' : 'border-border'),
-            )}
-            // Escolhido: na cor do clube (borda e rádio na cor base, fundo no tom mais claro da escala).
-            style={on ? { borderColor: c.color, backgroundColor: c.palette['50'], color: c.palette['950'] } : undefined}
-          >
-            <ClubCrest club={c} size={28} />
-            <span className="flex-1">{c.name}</span>
-            <span
-              className={cn('flex size-5 items-center justify-center rounded-full border-2 transition-colors', !on && 'border-border')}
-              style={on ? { borderColor: c.color } : undefined}
-            >
-              {on && <span className="size-2.5 rounded-full" style={{ backgroundColor: c.color }} />}
-            </span>
-          </button>
-        )
-      })}
-    </div>
+    <span ref={scope} className="flex size-6 shrink-0 items-center justify-center rounded-full bg-green-600 text-white">
+      <HugeiconsIcon icon={Tick02Icon} strokeWidth={2.6} className="size-4" />
+    </span>
   )
 }
 
-/** Texto de boas-vindas do teste: no card (introdução) e dentro do celular (tela de boas-vindas). */
-function IntroText() {
-  return (
-    <>
-      Este é um protótipo do Ginga IA, com clubes e atletas fictícios, feito só para este teste. São {TASKS.length}{' '}
-      tarefas rápidas, uma de cada vez: nas três primeiras você é o treinador, depois a coordenação e, por último, a mãe
-      de um atleta. Não tem resposta certa: quem está sendo avaliado é o protótipo, não você. Enquanto faz, fale em voz
-      alta o que está pensando.
-    </>
-  )
+/** Recomeçar: como na primeira visita, esquece o clube, zera o teste e volta para a tela inicial. */
+export function useRestart() {
+  const goHome = useGoHome()
+  return () => {
+    cancelRun()
+    endTour()
+    forgetClub()
+    store.reset()
+    goHome('treinador')
+  }
+}
+
+/** O card não tem mais a introdução: já abre na tarefa 1. As boas-vindas ficam só dentro do celular (TaskLock). */
+function useIntro() {
+  return false
 }
 
 /** Duração de cada metade da troca de etapa no card (sai a anterior, entra a nova): o título usa a mesma, para trocar
@@ -143,14 +162,16 @@ function AnimatedHeight({ children }: { children: React.ReactNode }) {
  * sem confirmação. Encerrar passa para a próxima (fade + leve deslize). Sem
  * parabéns nem acerto: o critério de sucesso fica com quem modera, e o status de cada uma fica guardado no store.
  */
-export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowDemo?: boolean }) {
+export function TasksList({ onStart, allowDemo, footer }: { onStart?: () => void; allowDemo?: boolean; footer?: boolean }) {
   const { taskIndex, taskStarted, freeMode } = useStore()
   const demo = useDemo() && !!allowDemo
   const playing = usePlaying()
   const [playError, setPlayError] = useState<{ id: string; run: number; msg: string } | null>(null)
   const { run } = useStore()
   const goHome = useGoHome()
+  const restart = useRestart()
   const reduce = useReducedMotion()
+  const success = useTaskSuccess()
   const task = TASKS[taskIndex]
   // No fim, o card mantém a altura da última tarefa (o "Voltar ao início" fica no lugar dos botões, nada pula).
   const rootRef = useRef<HTMLDivElement>(null)
@@ -175,9 +196,11 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
       await sleep(900)
       store.endTask('feita')
     } catch (e) {
-      setPlayError({ id: task.id, run, msg: e instanceof Error ? e.message : '' })
+      if (!(e instanceof Error && e.message === STOPPED)) setPlayError({ id: task.id, run, msg: e instanceof Error ? e.message : '' })
     } finally {
       hideFinger()
+      resetStop()
+      leaving = false
       setPlaying(false)
     }
   }
@@ -201,22 +224,10 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
       </Button>
     </div>
   ) : freeMode ? (
-    // Modo livre: trocar de perfil (quem está com o celular) e o botão que leva para a tarefa 1 (app zerado).
+    // Modo livre (versão celular): só a trilha do treinador e o Recomeçar.
     <div className="flex flex-col gap-3">
-      <div className="flex flex-col gap-2">
-        {(Object.keys(PERSONA_HOME) as Persona[]).map((p) => (
-          <Button key={p} variant="outline" className="justify-start" onClick={() => goHome(p)}>
-            {PERSONA_LABEL[p]}
-          </Button>
-        ))}
-      </div>
-      <Button
-        onClick={() => {
-          store.exitFreeMode()
-          goHome()
-        }}
-      >
-        Ir para as tarefas
+      <Button variant="outline" onClick={restart}>
+        Recomeçar
       </Button>
     </div>
   ) : !task ? (
@@ -248,8 +259,17 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
     </div>
   ) : taskStarted ? (
     // Sem Pular e sem confirmação: "Próxima" encerra a tarefa e passa para a seguinte (na última, vai para o fim).
-    <Button className="w-full" onClick={() => store.endTask('feita')}>
-      Próxima
+    // Antes de cumprir, fica flat (a pessoa pode desistir); depois, vira o principal.
+    <Button
+      className="w-full"
+      variant={success ? 'default' : 'ghost'}
+      onClick={() => {
+        // Com o automático rodando, para antes de passar (senão ele seguia por trás da tela seguinte).
+        cancelRun()
+        store.endTask(success ? 'feita' : 'pulada')
+      }}
+    >
+      {taskIndex === TASKS.length - 1 ? 'Encerrar' : 'Próxima tarefa'}
     </Button>
   ) : (
     <Button
@@ -283,17 +303,10 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
             transition={{ duration: STEP_S, ease: 'easeOut' }}
             className="flex flex-1 flex-col gap-4"
           >
-            {intro ? (
-              <section className="flex flex-col gap-2">
-                <p className="text-sm text-muted-foreground">
-                  <IntroText />
-                </p>
-              </section>
-            ) : freeMode ? (
+            {intro ? null : freeMode ? (
               // O título do card já diz "Modo livre".
               <p className="text-sm text-muted-foreground">
-                Explore o protótipo à vontade, sem tarefa. Escolha quem está com o celular. Quando quiser fazer o teste, vá
-                para as tarefas.
+                Explore a trilha do treinador. Recomeçar volta para a tela inicial.
               </p>
             ) : task ? (
               <>
@@ -314,6 +327,12 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
                     ))}
                   </div>
                 </div>
+                {success && (
+                  <div className="flex items-center gap-3 rounded-xl bg-green-50 p-3 text-green-800 ring-1 ring-green-200 ring-inset dark:bg-green-950/40 dark:text-green-300 dark:ring-green-900">
+                    <SuccessMark />
+                    <span className="font-heading text-base font-semibold">Tarefa concluída</span>
+                  </div>
+                )}
                 <section className="flex flex-col gap-2">
                   <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">{PERSONA_LABEL[task.persona]}</span>
                   <h3 className="font-heading text-base font-medium">{task.title}</h3>
@@ -338,35 +357,90 @@ export function TasksList({ onStart, allowDemo }: { onStart?: () => void; allowD
                 transition={{ duration: 0.15, ease: 'easeOut' }}
                 className="mt-auto flex flex-col"
               >
+                {/* "Ver fazendo": sempre visível (decisão do Rafael, 18/12), acima do Próxima, fora do Auto mode (que já tem o Play). */}
+                {task && !demo && <WatchButton taskId={task.id} onStart={onStart} />}
                 {actions}
               </motion.div>
             </AnimatePresence>
           </motion.div>
         </AnimatePresence>
-        {/* Rodapé do card: "Voltar ao início" (para o próximo participante), do tamanho do Próxima, flat. */}
-        <RestartButton className="mt-4" />
+        {/* Versão celular: "Recomeçar" no pé da folha (no desktop ele fica fixo fora do celular). */}
+        {footer && <RestartButton className="mt-4" />}
       </div>
     </AnimatedHeight>
   )
 }
 
-/** "Voltar ao início" (para o próximo participante): do mesmo tamanho do Próxima, mas flat (ghost), no rodapé do card, só depois que o teste começou (ou no modo
- * livre); no fim, vira o botão principal no pé do card. */
+/**
+ * "Ver fazendo": prepara o começo da tarefa, o dedo simulado faz o caminho de quem acerta e para no fim, sem encerrar
+ * a tarefa (o card continua nela, com o Próxima). Enquanto roda, vira "Parar". Sempre visível, por decisão do Rafael
+ * (18/12): com participante, quem modera pede para tentar antes de ver.
+ */
+/** Qual tarefa o "Ver fazendo" está rodando (fora do componente: o Começar troca os botões do card e remonta o botão). */
+let watching: string | null = null
+/** O "Parar" veio do Próxima/Encerrar/Recomeçar: não volta a tarefa ao começo (a etapa já mudou). */
+let leaving = false
+
+/**
+ * Cancela o automático em curso ("Ver fazendo" ou Play) antes de mudar de etapa: a próxima espera do roteiro lança e
+ * ele para onde estiver, sem tocar em mais nada. Usado pelo Próxima tarefa, pelo Encerrar e pelo Recomeçar.
+ */
+export function cancelRun() {
+  if (!isPlaying()) return
+  leaving = true
+  stopRun()
+  hideFinger()
+}
+
+function WatchButton({ taskId, onStart }: { taskId: (typeof TASKS)[number]['id']; onStart?: () => void }) {
+  const playing = usePlaying()
+  const goHome = useGoHome()
+  const mine = playing && watching === taskId
+  const run = async () => {
+    if (playing) return
+    // Sempre do começo da tarefa: o mesmo estado de quem toca em Começar.
+    store.finishIntro()
+    store.startTask()
+    goHome()
+    onStart?.()
+    resetStop()
+    watching = taskId
+    setPlaying(true)
+    try {
+      await sleep(600)
+      await SCRIPTS[taskId]()
+    } catch (e) {
+      if (e instanceof Error && e.message === STOPPED) {
+        // "Parar": a tarefa volta ao começo, como se ninguém tivesse mexido (pedido do Rafael, 18/12).
+        if (!leaving) {
+          store.startTask()
+          goHome()
+        }
+      } else console.warn('[Ver fazendo]', e)
+    } finally {
+      hideFinger()
+      resetStop()
+      watching = null
+      leaving = false
+      setPlaying(false)
+    }
+  }
+  return (
+    <Button variant="outline" className="mb-2 w-full" onClick={mine ? stopRun : run} disabled={playing && !mine}>
+      <HugeiconsIcon icon={mine ? StopIcon : PlayIcon} strokeWidth={1.8} data-icon="inline-start" />
+      {mine ? 'Parar' : 'Ver fazendo'}
+    </Button>
+  )
+}
+
+/** "Recomeçar" no pé da folha de tarefas (versão celular), flat, depois que o teste começou. */
 function RestartButton({ className }: { className?: string }) {
   const { taskIndex, taskStarted, freeMode } = useStore()
-  const goHome = useGoHome()
-  // No modo livre não aparece: o card já tem "Ir para as tarefas".
+  const restart = useRestart()
   if (freeMode || (taskIndex === 0 && !taskStarted) || !TASKS[taskIndex]) return null
   return (
-    <Button
-      variant="ghost"
-      className={cn('w-full font-normal text-muted-foreground', className)}
-      onClick={() => {
-        store.reset()
-        goHome()
-      }}
-    >
-      Voltar ao início
+    <Button variant="ghost" className={cn('w-full font-normal text-muted-foreground', className)} onClick={restart}>
+      Recomeçar
     </Button>
   )
 }
@@ -374,7 +448,6 @@ function RestartButton({ className }: { className?: string }) {
 /** Animação de troca: tempo parado em cada ícone, no celular (antes de recomeçar o loop) e da troca. */
 const HOLD_MS = 900
 const FACE_HOLD_MS = 1800
-const SWAP_S = 0.35
 
 /**
  * Os ícones do teste no mesmo lugar, um virando o outro (apito, microfone, prancheta, bola, WhatsApp e o celular por último). Dá `rounds`
@@ -394,20 +467,15 @@ function IconCycle({ rounds = 1, restOn = 'relieved', className }: { rounds?: nu
     return () => window.clearTimeout(t)
   }, [n, final, size])
   const name = n >= size * rounds ? 'weight' : CYCLE_ORDER[n % size]
+  // Troca seca com o mesmo pulo do logo da tela inicial (70% → 100%, -15° → 0°, mola com leve exagero).
+  const [scope, animate] = useAnimate()
+  useEffect(() => {
+    if (reduce || n === 0 || !scope.current) return
+    void animate(scope.current, { scale: [0.7, 1], rotate: [-15, 0] }, { type: 'spring', stiffness: 520, damping: 14, mass: 0.6 })
+  }, [n, reduce, animate, scope])
   return (
-    <span className={cn('relative block', className)}>
-      <AnimatePresence initial={false}>
-        <motion.span
-          key={n}
-          className="absolute inset-0"
-          initial={{ opacity: 0, scale: 0.6, y: 6, filter: 'blur(4px)' }}
-          animate={{ opacity: 1, scale: 1, y: 0, filter: 'blur(0px)' }}
-          exit={{ opacity: 0, scale: 0.6, y: -6, filter: 'blur(4px)' }}
-          transition={{ duration: SWAP_S, ease: 'easeOut' }}
-        >
-          <TestIcon name={name} className="size-full" />
-        </motion.span>
-      </AnimatePresence>
+    <span ref={scope} className={cn('relative block', className)}>
+      <TestIcon name={name} className="size-full" />
     </span>
   )
 }
@@ -421,21 +489,12 @@ function Thanks({
   size?: 'sm' | 'lg'
   description?: string
 }) {
-  if (size === 'lg')
-    // Dentro do celular: a bola parada e a instrução, no mesmo formato da tela de espera.
-    return (
-      <EmptyHeader>
-        <EmptyMedia variant="icon" className="size-14 rounded-2xl">
-          <TestIcon name="weight" className="size-7" />
-        </EmptyMedia>
-        <EmptyTitle>Você terminou</EmptyTitle>
-        <EmptyDescription>{description}</EmptyDescription>
-      </EmptyHeader>
-    )
+  void description
+  void size
   // No card: os ícones passando até o celular e o agradecimento (o "Voltar ao início" fica no pé do card, nos botões).
   return (
     <EmptyHeader>
-      <EmptyMedia variant="icon" className="size-12 rounded-2xl">
+      <EmptyMedia variant="icon" className="size-12 rounded-full">
         <IconCycle className="size-6" />
       </EmptyMedia>
       <EmptyTitle>Obrigado!</EmptyTitle>
@@ -443,6 +502,7 @@ function Thanks({
     </EmptyHeader>
   )
 }
+
 
 /**
  * Celular bloqueado fora de uma tarefa (antes do "Começar", entre uma tarefa e outra e no fim): uma tela cheia do
@@ -463,22 +523,10 @@ export function TaskLock({
 }) {
   const { taskIndex, taskStarted, freeMode, introDone, run } = useStore()
   const { device } = useDevice()
+  const restart = useRestart()
   const goHome = useGoHome()
   const done = !TASKS[taskIndex]
-  // Boas-vindas dentro do celular (só no simulador): fundo branco, sem desfoque, com o texto e "Ver protótipo", que
-  // abre o app no modo livre. As tarefas ficam no card, fechado até a pessoa abrir.
-  const welcome = !bare && !introDone && taskIndex === 0
-  // Nenhum clube marcado de saída: a pessoa escolhe. Tocar em "Ver protótipo" sem escolher mostra o aviso.
-  const [pick, setPick] = useState<string | null>(null)
-  const [tried, setTried] = useState(false)
-  const picked = CLUBS.find((c) => c.id === pick)
-  // Recomeçar (ou Voltar ao início) muda o `run`: a escolha anterior some, nenhum clube fica marcado.
-  const [pickRun, setPickRun] = useState(run)
-  if (pickRun !== run) {
-    setPickRun(run)
-    setPick(null)
-    setTried(false)
-  }
+  const welcome = !introDone && taskIndex === 0
   return (
     <AnimatePresence>
       {!taskStarted && !freeMode && (
@@ -490,63 +538,27 @@ export function TaskLock({
           transition={{ duration: 0.2 }}
           className={cn(
             'absolute inset-x-0 bottom-0 z-[60] flex overflow-hidden text-foreground',
-            welcome ? 'bg-white' : 'bg-background/75 backdrop-blur-md',
+            welcome ? 'z-[61] bg-white' : done ? 'z-[61] bg-white' : 'bg-background/75 backdrop-blur-md',
             className,
           )}
           style={{ top: device ? device.safeTop : 'env(safe-area-inset-top, 0px)' }}
         >
           {welcome ? (
-            // Tela inicial: texto e escolha do clube no meio; "Ver protótipo" embaixo, com a largura toda.
-            <div
-              className="flex w-full flex-col gap-4 px-6 pt-6"
-              style={{ paddingBottom: device ? device.safeBottom + 16 : 'calc(env(safe-area-inset-bottom, 0px) + 16px)' }}
-            >
-              <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-6 overflow-y-auto">
-                <EmptyHeader>
-                  <EmptyMedia variant="icon" className="size-14 rounded-2xl">
-                    <IconCycle rounds={5} restOn="weight" className="size-7" />
-                  </EmptyMedia>
-                  <EmptyTitle>Boas-vindas</EmptyTitle>
-                  <EmptyDescription>
-                    <IntroText />
-                  </EmptyDescription>
-                </EmptyHeader>
-                {/* White label: o mesmo produto com a marca de cada clube. */}
-                <ClubPicker
-                  value={pick}
-                  onChange={(id) => {
-                    setPick(id)
-                    setTried(false)
-                  }}
-                  missing={tried && !pick}
-                />
-              </div>
-              <div className="flex flex-col gap-2">
-                <Button
-                  size="lg"
-                  className="w-full transition-colors"
-                  // Depois da escolha, já na cor do clube (prévia do white label).
-                  style={picked ? { backgroundColor: picked.color, color: '#FFFFFF' } : undefined}
-                  onClick={() => {
-                    if (!pick) return setTried(true)
-                    chooseClub(pick)
-                    store.enterFreeMode()
-                    goHome()
-                  }}
-                >
-                  Ver protótipo
-                </Button>
-                {tried && !pick && <p className="text-center text-sm font-medium text-red-600">Escolha um clube para continuar</p>}
-              </div>
-            </div>
+            // Tela inicial (ver StartScreen): o teste ou o tutorial, que leva ao modo livre.
+            <StartScreen
+              key={run}
+              padBottom={device ? device.safeBottom + 16 : 'calc(env(safe-area-inset-bottom, 0px) + 16px)'}
+              onTest={() => goHome('treinador')}
+              onExplore={() => goHome('treinador')}
+            />
+          ) : done ? (
+            <EndScreen onRestart={restart} onTour={() => goHome('treinador')} padBottom={device ? device.safeBottom + 16 : 'calc(env(safe-area-inset-bottom, 0px) + 16px)'} />
           ) : (
           <Empty className="p-8">
-            {bare ? null : done ? (
-              <Thanks />
-            ) : (
+            {bare ? null : (
               <EmptyHeader>
                 {/* No começo do teste, os ícones passando (5 voltas, depois para na bola); entre uma tarefa e outra, a bola parada. */}
-                <EmptyMedia variant="icon" className="size-14 rounded-2xl">
+                <EmptyMedia variant="icon" className="size-14 rounded-full">
                   {taskIndex === 0 ? <IconCycle rounds={5} restOn="weight" className="size-7" /> : <TestIcon name="weight" className="size-7" />}
                 </EmptyMedia>
                 <EmptyTitle>{introDone ? title : 'Boas-vindas'}</EmptyTitle>

@@ -7,13 +7,13 @@ const SIZE = 44
 
 /**
  * Dedo simulado do Play (como o do demo-hub/app-vendas): um círculo por cima do celular, com uma onda a cada toque.
- * Fica à vista o Play inteiro e anda até o próximo toque; some no fim. Posição em pontos do app, então acompanha o zoom da moldura. Com o Play
+ * Aparece só no toque: surge perto do alvo, desliza curto até ele, toca e some. Posição em pontos do app, então acompanha o zoom da moldura. Com o Play
  * tocando, uma camada transparente segura o mouse da pessoa, para nada atrapalhar o roteiro.
  */
 export function Finger() {
   const f = useFinger()
   const playing = usePlaying()
-  const move = { duration: f.travel / 1000, ease: 'easeInOut' as const }
+  const move = { duration: f.travel / 1000, ease: 'easeOut' as const }
   return (
     <>
       {/* Com o Play tocando, o celular não aceita o mouse e o cursor de toque (que segue o mouse) some. */}
@@ -24,7 +24,7 @@ export function Finger() {
           className="absolute top-0 left-0"
           initial={false}
           animate={{ x: f.x - SIZE / 2, y: f.y - SIZE / 2, opacity: f.visible ? 1 : 0 }}
-          transition={{ x: move, y: move, opacity: { duration: f.visible ? 0.2 : 0.3 } }}
+          transition={{ x: move, y: move, opacity: { duration: f.visible ? 0.12 : 0.2 } }}
           style={{ width: SIZE, height: SIZE }}
         >
           <AnimatePresence>

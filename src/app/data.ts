@@ -23,7 +23,7 @@ export type CriterionId = (typeof CRITERION_IDS)[number]
 const PERSONAS = ['treinador', 'coordenacao', 'familia'] as const
 export type Persona = (typeof PERSONAS)[number]
 
-/** As 5 tarefas, na ordem do teste. O texto vem de content/tarefas/. */
+/** As 5 tarefas do conteúdo, na ordem (o teste usa só as 3 do treinador, ver TASKS). O texto vem de content/tarefas/. */
 const TASK_IDS = ['registrar', 'lembrete', 'avaliar', 'liberar', 'familia'] as const
 export type TaskId = (typeof TASK_IDS)[number]
 
@@ -337,10 +337,15 @@ const taskFiles = import.meta.glob<string>('../../content/tarefas/*.md', { query
  * a dica do caminho. Cada tarefa diz quem está com o celular (`persona`). O critério de sucesso de cada uma (para quem
  * modera) e a hipótese que ela testa (H1 a H5) ficam no próprio arquivo .md.
  */
-export const TASKS = Object.entries(taskFiles)
+const ALL_TASKS = Object.entries(taskFiles)
   .map(([path, raw]) => ({ file: path.split('/').pop()!, raw }))
   .sort((p, q) => parseInt(p.file) - parseInt(q.file))
   .map(({ file, raw }) => parseTask(file, raw))
-if (TASKS.map((t) => t.id).join() !== TASK_IDS.join()) {
+if (ALL_TASKS.map((t) => t.id).join() !== TASK_IDS.join()) {
   throw new Error(`content/tarefas: precisa das tarefas ${TASK_IDS.join(', ')}, nessa ordem (o número no começo do nome do arquivo).`)
 }
+/**
+ * O teste segue só a trilha do treinador (decisão do Rafael, 18/12): as tarefas 1 a 3. As da coordenação (4) e da
+ * família (5) continuam em content/tarefas e as páginas delas no código, mas sem caminho no teste.
+ */
+export const TASKS = ALL_TASKS.filter((t) => t.persona === 'treinador')

@@ -200,6 +200,7 @@ export function WebScreen({
           fica só nos elementos do Safari (voltar, endereço e "..."), como vidro; sem ação na página, não há degradê. */}
       <div
         ref={bottomRef}
+        data-bottom-bar
         className={cn(
           'pointer-events-none absolute inset-x-0 bottom-0 z-20 flex flex-col gap-3 px-5 transition-[padding-bottom] duration-200 *:pointer-events-auto',
           footer ? 'bg-linear-to-t from-background from-60% to-transparent pt-10' : 'pt-3',

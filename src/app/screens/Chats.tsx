@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { HugeiconsIcon } from '@hugeicons/react'
 import { Call02Icon, Camera01Icon, Chatting01Icon, Mic01Icon, MoreHorizontalIcon, PlusSignIcon, Search01Icon, UserGroupIcon, Wifi01Icon } from '@hugeicons/core-free-icons'
 import { cn } from '@/lib/utils'
-import { ChatScreen, VerifiedBadge, WA } from '../components/chat'
+import { ChatScreen, WA } from '../components/chat'
 import { ClubCrest } from '../components/club-crest'
 import { StatusBar } from '../system/status-bar'
 import { brand, useClub } from '../club'
@@ -156,7 +156,6 @@ export function ConversationsScreen() {
                 name={
                   <>
                     <span className="truncate">{club.name}</span>
-                    <VerifiedBadge />
                   </>
                 }
                 time={last?.time ?? ''}

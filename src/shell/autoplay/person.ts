@@ -27,7 +27,19 @@ export const useFinger = () =>
 
 /** Velocidade do Play: 0,75 = um pouco mais devagar que o padrão do app-vendas (tudo que é da "pessoa" estica). */
 export const SPEED = 0.75
-export const sleep = (ms: number) => new Promise<void>((r) => window.setTimeout(r, ms / SPEED))
+/** "Parar" do "Ver fazendo": a próxima espera do roteiro lança e o roteiro para onde estiver. */
+let stopping = false
+export const stopRun = () => {
+  stopping = true
+}
+export const resetStop = () => {
+  stopping = false
+}
+export const STOPPED = 'Parado.'
+export const sleep = (ms: number) =>
+  new Promise<void>((resolve, reject) =>
+    window.setTimeout(() => (stopping ? reject(new Error(STOPPED)) : resolve()), ms / SPEED),
+  )
 /** Pausa de gente: ±15%. */
 export const pause = (ms: number) => sleep(ms * (0.85 + Math.random() * 0.3))
 
@@ -86,25 +98,19 @@ export function hideFinger() {
 }
 
 /**
- * Leva o dedo até o ponto (da página), andando. No primeiro toque, ele aparece no meio da tela e de lá vai até o alvo,
- * em vez de surgir já em cima dele.
+ * Leva o dedo até o ponto (da página). O dedo só existe no toque (pedido do Rafael, 18/12): surge um pouco abaixo e à
+ * direita do alvo e desliza curto até ele (~250 ms, ease-out). Nada de dedo parado ou passeando entre uma ação e outra.
  */
 async function moveFinger(p: Point) {
   const to = toApp(p)
-  let f = finger.get()
-  if (!f.visible) {
-    const root = appRoot()
-    const middle = root ? { x: root.offsetWidth / 2, y: root.offsetHeight / 2 } : to
-    // Primeiro vai para o meio (ainda escondido) e só depois aparece, com um fade curto, para não "voar" do canto.
-    finger.set({ ...middle, travel: 0 })
-    await sleep(60)
+  if (!finger.get().visible) {
+    finger.set({ x: to.x + 34, y: to.y + 52, travel: 0 })
+    await sleep(30)
     finger.set({ visible: true })
-    await sleep(500)
-    f = finger.get()
+    await sleep(90)
   }
-  const base = Math.min(Math.max(Math.hypot(to.x - f.x, to.y - f.y) * 0.9, 220), 520)
-  finger.set({ ...to, travel: base / SPEED })
-  await sleep(base)
+  finger.set({ ...to, travel: 250 })
+  await sleep(250 * SPEED)
 }
 
 function fire(el: Element, type: string, p: Point) {
@@ -114,11 +120,17 @@ function fire(el: Element, type: string, p: Point) {
   )
 }
 
-/** Área visível da tela: sem a barra de status e sem a tab bar embaixo. */
+/**
+ * Área visível da tela: sem a barra de status e sem o que fica preso embaixo (a tab bar do WhatsApp ou, nas páginas,
+ * o botão principal com o degradê e a barra do navegador). Antes contava só 110 pontos embaixo, e o dedo rolava e
+ * pousava por cima do "Enviar para a coordenação".
+ */
 function visibleArea() {
   const r = appRoot()!.getBoundingClientRect()
   const k = frameScale()
-  return { top: r.top + 60 * k, bottom: r.bottom - 110 * k, k }
+  const bars = [...document.querySelectorAll<HTMLElement>('.app-root [data-screen] [data-bottom-bar]')].filter((el) => el.offsetHeight > 0)
+  const barTop = bars.length ? Math.min(...bars.map((el) => el.getBoundingClientRect().top)) : Infinity
+  return { top: r.top + 60 * k, bottom: Math.min(r.bottom - 110 * k, barTop - 12 * k), k }
 }
 
 function scrollParent(el: Element): HTMLElement | null {
@@ -133,7 +145,8 @@ function scrollParent(el: Element): HTMLElement | null {
 }
 
 /** Rola arrastando com o dedo até o elemento ficar à vista. */
-async function reveal(el: Element) {
+export async function reveal(el: Element | null) {
+  if (!el) return
   // Linha que rola de lado (ex.: os dias da Buscar): traz o elemento para dentro dela antes.
   const row = el.closest<HTMLElement>('.overflow-x-auto')
   if (row) {
@@ -149,46 +162,32 @@ async function reveal(el: Element) {
   if (r.top >= top && r.bottom <= bottom) return
   const scroller = scrollParent(el)
   if (!scroller) return
-  let delta = (r.bottom > bottom ? r.bottom - bottom + 16 * k : r.top - top - 16 * k) / k
+  // Rolagem suave do próprio app (sem arrastar com o dedo): o alvo vai para o meio da área livre.
+  const middle = (top + bottom) / 2
+  let delta = (r.top + r.height / 2 - middle) / k
   const max = scroller.scrollHeight - scroller.clientHeight
   delta = Math.max(-scroller.scrollTop, Math.min(delta, max - scroller.scrollTop))
   if (Math.abs(delta) < 1) return
-  const sr = scroller.getBoundingClientRect()
-  const span = Math.min(sr.height * 0.5, 360 * k) / k
-  let left = delta
-  while (Math.abs(left) > 1) {
-    const chunk = Math.sign(left) * Math.min(Math.abs(left), span)
-    await swipe(scroller, chunk)
-    left -= chunk
-  }
-  await sleep(150)
+  hideFinger()
+  await smoothScroll(scroller, delta)
+  await sleep(180)
 }
 
-/** Um arraste: o dedo desce, anda `delta` pontos (positivo = conteúdo sobe) e solta. */
-async function swipe(scroller: HTMLElement, delta: number) {
-  const k = frameScale()
-  const sr = scroller.getBoundingClientRect()
-  const x = sr.left + sr.width * 0.62
-  const startY = delta > 0 ? sr.top + sr.height * 0.72 : sr.top + sr.height * 0.28
-  await moveFinger({ x, y: startY })
-  finger.set({ down: true })
-  await sleep(80)
+/** Rola `delta` pontos em 420 a 700 ms, com aceleração e freio (easeInOutCubic). */
+async function smoothScroll(scroller: HTMLElement, delta: number) {
   const from = scroller.scrollTop
-  const ms = Math.min(Math.max(Math.abs(delta) * 1.4, 280), 600) / SPEED
+  const ms = Math.min(Math.max(Math.abs(delta) * 0.9, 420), 700)
   const start = performance.now()
-  finger.set({ ...toApp({ x, y: startY - delta * k }), travel: ms })
   await new Promise<void>((done) => {
     const step = () => {
       const t = Math.min((performance.now() - start) / ms, 1)
-      scroller.scrollTop = from + delta * (1 - Math.pow(1 - t, 3))
-      if (t < 1) window.setTimeout(step, 16)
+      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
+      scroller.scrollTop = from + delta * e
+      if (t < 1) requestAnimationFrame(step)
       else done()
     }
-    step()
+    requestAnimationFrame(step)
   })
-  finger.set({ down: false })
-  keepFinger()
-  await sleep(120)
 }
 
 /** Toca no elemento: rola até ele, o dedo vai até o centro, aperta e solta. */
@@ -204,8 +203,9 @@ export async function tap(el: Element) {
   fire(el, 'mouseup', p)
   fire(el, 'click', p)
   finger.set({ down: false })
-  keepFinger()
-  await sleep(140)
+  await sleep(160)
+  hideFinger()
+  await sleep(120)
 }
 
 /** Segura o dedo no elemento por `ms` e solta (o microfone do WhatsApp: segurar grava, soltar envia). */

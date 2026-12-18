@@ -76,7 +76,7 @@ const coachHistory = (): Msg[] => [
     from: 'bot',
     day: '3 de agosto',
     time: '09:12',
-    text: 'Oi, Marcos! Sou o Ginga, do {clube}. Depois do treino, me mande um áudio falando dos atletas que você quiser. Eu separo por atleta e guardo na ficha de cada um, nos critérios do clube. O áudio é apagado assim que eu transcrevo.',
+    text: 'Oi, Marcos! Sou o Ginga, do {clube}. Depois do treino, me conte dos atletas que você quiser. Pode mandar áudio ou texto. Eu separo por atleta e guardo na ficha de cada um, nos critérios do clube. O áudio é apagado assim que eu transcrevo.',
   }),
   // Voz sintética (say, voz Reed pt-BR), lendo as observações do treino de 9/12. Não é voz de ninguém.
   // Duas trocas no meio do semestre (os registros delas existem no content/), para a conversa mostrar uso regular.
@@ -162,9 +162,12 @@ const initial = (run = 0): State => ({
 
 /**
  * Primeira visita: a tela inicial, onde a pessoa escolhe o clube. Nas próximas (o clube fica guardado no navegador), o
- * app abre direto no modo livre, sem clicar em "Ver protótipo". O "Voltar ao início" sempre volta para a tela inicial.
+ * app abre direto no modo livre. O "Recomeçar" e o "Voltar ao início" do fim do teste voltam para a tela inicial.
  */
-const start = (run?: number): State => (hasHomeClub() ? { ...initial(run), introDone: true, freeMode: true } : initial(run))
+const demoUrl = () => new URLSearchParams(location.search).get('demo') === '1'
+// Com ?demo=1 (Auto mode) e o clube já escolhido, abre direto no teste, sem a tela inicial.
+const start = (run?: number): State =>
+  hasHomeClub() ? { ...initial(run), introDone: true, freeMode: !demoUrl() } : initial(run)
 
 let state = start()
 const listeners = new Set<() => void>()
@@ -408,10 +411,16 @@ export const store = {
     set({ introDone: true })
   },
   enterFreeMode() {
-    if (state.taskIndex !== 0 || state.taskStarted) return
+    // Da tela inicial ou do fim das tarefas (o "Fazer um tour pelo app" da tela final); nunca no meio de uma tarefa.
+    if (state.taskStarted) return
     clearTimers()
     state = { ...initial(state.run), introDone: true, freeMode: true }
     listeners.forEach((l) => l())
+  },
+  /** Tour do "Fazer um tour pelo app" (modo livre): o lembrete de hoje entra na conversa, para o tour mostrar o "Abrir o Ginga". */
+  tourChat() {
+    if (!state.freeMode || state.coachChat.some((x) => x.link?.path === '/hoje')) return
+    set({ coachChat: [...state.coachChat, reminder()] })
   },
   exitFreeMode() {
     clearTimers()

@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
 import { useStore } from '@/app/store'
+import { TASKS } from '@/app/data'
 import { DeviceProvider } from '@/core/device'
 import { AppViewport } from '@/app/AppViewport'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer'
-import { TaskLock, TasksList, TasksTitle } from './TasksPanel'
+import { TaskLock, TasksList, TasksTitle, useAutoStart, useTaskSuccess } from './TasksPanel'
 import { setFavicon } from './favicon'
+import { TourOverlay, useTourActive } from './Tour'
 
 /** Quanto tempo a dica "toque com dois dedos" fica na tela depois do Começar. */
 const HINT_MS = 3500
@@ -29,13 +31,32 @@ export function MobileShell() {
     }
     setFavicon(dark)
   }, [])
-  const { taskStarted, taskIndex, freeMode, run } = useStore()
-  // Durante uma tarefa ou no modo livre, a folha some e o app fica inteiro; fora disso, ela fica aberta.
+  const { taskStarted, taskIndex, freeMode, introDone, run } = useStore()
+  // Tela inicial (dentro do app, ver StartScreen): sem folha. Durante uma tarefa ou no modo livre, a folha some e o
+  // app fica inteiro; fora disso, no teste, ela fica aberta.
+  const welcome = !introDone && taskIndex === 0
   const inApp = taskStarted || freeMode
   const reduce = useReducedMotion()
   // `expanded`: a folha foi aberta com dois dedos durante a tarefa. Fora dela, a folha fica aberta de qualquer jeito.
   const [expanded, setExpanded] = useState(false)
-  const open = !inApp || expanded
+  useAutoStart()
+  // Sem "Começar", cada tarefa nova abre a folha com o texto dela; a pessoa fecha e faz.
+  const taskKey = `${run}-${taskIndex}-${freeMode}`
+  const [shownTask, setShownTask] = useState(taskKey)
+  if (shownTask !== taskKey) {
+    setShownTask(taskKey)
+    if (introDone && !freeMode) setExpanded(true)
+  }
+  // Tarefa cumprida: a folha abre sozinha com o "Tarefa concluída" e o Próxima.
+  const success = useTaskSuccess()
+  const [sawSuccess, setSawSuccess] = useState(success)
+  if (sawSuccess !== success) {
+    setSawSuccess(success)
+    if (success) setExpanded(true)
+  }
+  // No fim das tarefas a folha não abre: o agradecimento fica na tela.
+  const done = introDone && !freeMode && !TASKS[taskIndex]
+  const open = !welcome && !done && (!inApp || expanded)
 
   // Toque com dois dedos em qualquer lugar da tela, durante a tarefa: abre a folha. Na captura, antes do app, e sem
   // deixar o toque chegar nele (nem virar zoom de pinça).
@@ -60,14 +81,16 @@ export function MobileShell() {
     const t = window.setTimeout(() => setHintSeen(hintKey), HINT_MS)
     return () => window.clearTimeout(t)
   }, [inApp, hintKey])
-  const showHint = inApp && !expanded && hintSeen !== hintKey
+  const touring = useTourActive()
+  const showHint = inApp && !expanded && !touring && hintSeen !== hintKey
 
   return (
     <DeviceProvider device={null}>
       <div className="relative h-dvh overflow-clip">
         <AppViewport />
-        {/* Só o desfoque (abaixo da folha, z-40): segura toque e rolagem do app enquanto a pessoa lê a tarefa. */}
+        {/* Tela inicial ou, no teste, só o desfoque (abaixo da folha, z-40), que segura o app enquanto a pessoa lê a tarefa. */}
         <TaskLock bare className="z-40" />
+        <TourOverlay />
         <AnimatePresence>
           {showHint && (
             <motion.div
@@ -81,7 +104,7 @@ export function MobileShell() {
               style={{ top: 'calc(env(safe-area-inset-top, 0px) + 12px)' }}
             >
               <span className="rounded-full bg-foreground/85 px-3.5 py-2 text-xs font-medium text-background shadow-lg backdrop-blur">
-                {freeMode ? 'Para ir às tarefas, toque com dois dedos na tela' : 'Para ver a tarefa, toque com dois dedos na tela'}
+                {freeMode ? 'Para recomeçar, toque com dois dedos na tela' : 'Para ver a tarefa, toque com dois dedos na tela'}
               </span>
             </motion.div>
           )}
@@ -98,7 +121,7 @@ export function MobileShell() {
               <DrawerTitle className="text-lg"><TasksTitle /></DrawerTitle>
             </DrawerHeader>
             <div className="overflow-y-auto px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-              <TasksList onStart={() => setExpanded(false)} />
+              <TasksList footer onStart={() => setExpanded(false)} />
             </div>
           </DrawerContent>
         </Drawer>

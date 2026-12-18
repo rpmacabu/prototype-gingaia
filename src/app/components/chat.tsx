@@ -95,10 +95,9 @@ export function ChatScreen({
           <ClubCrest size={24} />
         </span>
         <div className="min-w-0 flex-1">
-          {/* Nome da conta com o selo azul de verificada, como o WhatsApp mostra nas empresas verificadas. */}
+          {/* Nome da conta, sem selo de verificada (não deu para confirmar nas fontes oficiais como ele aparece hoje). */}
           <p className="flex min-w-0 items-center gap-1 text-[17px] leading-tight font-semibold">
             <span className="truncate">{title}</span>
-            <VerifiedBadge />
           </p>
           <p className="truncate text-[13px] leading-tight" style={{ color: WA.meta }}>
             {typing ? 'digitando...' : subtitle}
@@ -137,19 +136,6 @@ const branded = (msg: Msg, club: Club): Msg => ({
   text: msg.text && brand(msg.text, club),
   link: msg.link && { ...msg.link, title: brand(msg.link.title, club) },
 })
-
-/** Selo de conta verificada do WhatsApp: círculo azul ondulado com o check branco. */
-export function VerifiedBadge() {
-  return (
-    <svg viewBox="0 0 24 24" width="17" height="17" className="shrink-0" aria-label="Conta verificada">
-      <path
-        d="M12 1.6l2.4 1.8 3-.2 1 2.8 2.6 1.5-.8 2.9 1.2 2.7-2.3 1.9-.4 3-3 .5-1.8 2.4-2.9-1-2.9 1-1.8-2.4-3-.5-.4-3-2.3-1.9 1.2-2.7-.8-2.9 2.6-1.5 1-2.8 3 .2z"
-        fill="#1D9BF0"
-      />
-      <path d="m7.8 12.2 2.8 2.8 5.6-5.8" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  )
-}
 
 /** Check duplo azul (lida), como nas mensagens enviadas do WhatsApp. */
 function ReadTicks() {
@@ -221,6 +207,7 @@ function Bubble({ msg, first, enter, onPick }: { msg: Msg; first: boolean; enter
         initial={enter ? { opacity: 0, y: 8 } : false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2 }}
+        data-bubble={msg.from}
         className={cn('flex max-w-[85%] flex-col gap-1.5', mine ? 'self-end items-end' : 'self-start', (msg.link || choices) && 'w-[85%]')}
       >
         <div
@@ -410,9 +397,17 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
   }, [recording])
 
   const sendAudio = (seconds: number) => {
-    onSend?.({ audio: Math.max(seconds, 4) })
+    onSend?.({ audio: Math.max(seconds, 1) })
     setRec(null)
   }
+
+  // Aos 3 s a gravação para e envia sozinha (pedido do Rafael, 18/12): no teste, tem gente que deixaria gravando sem
+  // saber quando parar. Ainda dá para enviar antes ou apagar.
+  const AUTO_SEND = 3
+  useEffect(() => {
+    if (rec && !rec.paused && rec.seconds >= AUTO_SEND) sendAudio(AUTO_SEND)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rec])
 
   const sendText = () => {
     const t = text.trim()
@@ -519,6 +514,7 @@ function Composer({ onSend }: { onSend?: (kind: { audio: number } | { text: stri
 
   return (
     <div
+      data-tour="composer"
       className="relative flex shrink-0 items-center gap-2 px-3 pt-2 transition-[padding-bottom] duration-200"
       style={{ backgroundColor: WA.bar, paddingBottom: 'max(calc(var(--safe-bottom) + 4px), calc(var(--kb, 0px) + 8px))' }}
     >

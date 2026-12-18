@@ -32,7 +32,7 @@ Cada tarefa é um `.md` com um cabeçalho, o cenário e o pedido:
 id: registrar
 perfil: treinador
 titulo: Depois do treino
-hipotese: H1, registra por áudio sem treinamento
+hipotese: H1, registra pelo WhatsApp (áudio ou texto) sem treinamento
 ---
 
 Cenário, em um ou mais parágrafos.

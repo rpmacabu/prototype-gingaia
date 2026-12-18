@@ -91,7 +91,7 @@ export function ReviewScreen() {
         </>
       ) : editable ? (
         // Rascunho feito por IA: de onde saiu, o que fazer e a legenda da nota do clube (sem cor que julgue).
-        <section className="flex flex-col gap-3 rounded-xl bg-neutral-100 p-3 text-sm text-neutral-700">
+        <section data-tour="rascunho" className="flex flex-col gap-3 rounded-xl bg-neutral-100 p-3 text-sm text-neutral-700">
           <div className="flex flex-col gap-0.5">
             <span className="flex items-center gap-1.5 font-semibold text-foreground">
               <HugeiconsIcon icon={AiMagicIcon} strokeWidth={1.8} className="size-4.5 shrink-0 text-primary" />
@@ -226,7 +226,7 @@ function Criterion({ athlete, id, label, editable, highlight }: { athlete: strin
                   onClick={() => store.setGrade(athlete, id, g)}
                   className={cn(
                     'flex min-h-11 items-center justify-center rounded-xl border px-1 text-center text-[15px] leading-tight font-medium tabular-nums transition-colors',
-                    on ? 'border-primary bg-primary text-primary-foreground' : 'active:bg-muted',
+                    on ? 'border-neutral-950 bg-neutral-950 text-white' : 'active:bg-muted',
                   )}
                 >
                   {g}

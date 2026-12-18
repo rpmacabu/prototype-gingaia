@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, useDragControls, useMotionValue } from 'motion/react'
 import { flushSync } from 'react-dom'
 import { HugeiconsIcon } from '@hugeicons/react'
-import { Cancel01Icon, CheckListIcon, DragDropVerticalIcon, RotateLeft01Icon, MinusSignIcon, Moon02Icon, PlusSignIcon, Sun03Icon } from '@hugeicons/core-free-icons'
+import { Cancel01Icon, CheckListIcon, DragDropVerticalIcon, ReloadIcon, MinusSignIcon, Moon02Icon, PlusSignIcon, Sun03Icon } from '@hugeicons/core-free-icons'
 import { cn } from '@/lib/utils'
 import { DEVICE_MODELS, DeviceProvider, deviceModel } from '@/core/device'
 import { AppViewport } from '@/app/AppViewport'
@@ -11,15 +11,18 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle, PopoverTrigger } from '@/components/ui/popover'
 import { ConfettiEgg } from './ConfettiEgg'
+import { TourOverlay } from './Tour'
 import { setFavicon } from './favicon'
 import { Finger } from './autoplay/Finger'
-import { useDemo, useDemoShortcut } from './autoplay/demo'
+import { useDemo } from './autoplay/demo'
 import { DeviceFrame } from './DeviceFrame'
 import { OsIcon } from './OsIcon'
 import { useKeepAppFocus } from './keep-app-focus'
-import { TaskLock, TasksList, TasksTitle, useGoHome } from './TasksPanel'
-import { store } from '@/app/store'
-import { forgetClub } from '@/app/club'
+import { TaskLock, TasksList, TasksTitle, useAutoStart, useGoHome, useRestart } from './TasksPanel'
+import { useStore } from '@/app/store'
+import { chooseClub, useClub } from '@/app/club'
+import { CLUBS, TASKS } from '@/app/data'
+import { ClubCrest } from '@/app/components/club-crest'
 
 const read = (key: string) => {
   try {
@@ -49,8 +52,14 @@ const ZOOM_STEPS = [1, 1.25, 1.5]
  */
 export function Simulator() {
   useKeepAppFocus()
+  useAutoStart()
   const goHome = useGoHome()
-  useDemoShortcut()
+  const restart = useRestart()
+  const club = useClub()
+  // Fora do celular, um lugar só: o card de tarefas existe só no teste; no modo livre, só o clube (a trilha é a do
+  // treinador); o "Recomeçar" sempre, em cima à direita.
+  const { introDone, freeMode, run, taskIndex } = useStore()
+  const inTest = introDone && !freeMode
   const demo = useDemo()
   const rootRef = useRef<HTMLDivElement>(null)
   // Área onde o card pode ir: a tela menos 16 de respiro em volta (o mesmo dos outros elementos flutuantes).
@@ -68,7 +77,16 @@ export function Simulator() {
     }
   })
   // O card de tarefas começa fechado: só aparece quando a pessoa toca em "Tarefas do teste" (e fecha no X).
-  const [tasksOpen, setTasksOpen] = useState(false)
+  const [tasksOpen, setTasksOpen] = useState(inTest)
+  // Ao entrar no teste ("Fazer tarefas sugeridas" ou ?demo=1), o card abre na tarefa 1.
+  const [openedRun, setOpenedRun] = useState<number | null>(inTest ? run : null)
+  if (inTest && openedRun !== run) {
+    setOpenedRun(run)
+    setTasksOpen(true)
+  }
+  // No fim das tarefas o card some: o agradecimento e o "Voltar ao início" ficam dentro do celular.
+  const testDone = inTest && !TASKS[taskIndex]
+  const cardShown = inTest && tasksOpen && !testDone
   const cardX = useMotionValue(savedPos.x)
   const cardY = useMotionValue(savedPos.y)
   const saveCardPos = () => write('gingaia:tasks-card-pos', JSON.stringify({ x: cardX.get(), y: cardY.get() }))
@@ -142,7 +160,9 @@ export function Simulator() {
             <AppViewport />
             {/* Fora de uma tarefa, a tela fica bloqueada (ver TaskLock). */}
             <TaskLock />
-            {/* Dedo simulado do modo demonstração (Play das tarefas). */}
+            {/* Tour do "Fazer um tour pelo app" (holofote e balão), abaixo do dedo simulado. */}
+            <TourOverlay />
+            {/* Dedo simulado do modo demonstração (Play das tarefas e tour). */}
             <Finger />
           </DeviceFrame>
         </DeviceProvider>
@@ -150,9 +170,9 @@ export function Simulator() {
 
       <div ref={boundsRef} aria-hidden className="pointer-events-none absolute inset-4" />
 
-      {/* Card fechado: só o botão que abre as tarefas, no canto de cima à esquerda. */}
+      {/* Card fechado (só no teste): o botão que abre as tarefas, no canto de cima à esquerda. */}
       <AnimatePresence initial={false}>
-        {!tasksOpen && (
+        {inTest && !testDone && !tasksOpen && (
           <motion.div
             key="open-tasks"
             initial={{ opacity: 0 }}
@@ -165,6 +185,30 @@ export function Simulator() {
               <HugeiconsIcon icon={CheckListIcon} strokeWidth={2} data-icon="inline-start" />
               Tarefas do teste
             </Button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Modo livre (só a trilha do treinador): o clube (white label), em cima à esquerda. */}
+      <AnimatePresence initial={false}>
+        {freeMode && (
+          <motion.div
+            key="free"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+            className={cn('absolute top-4 left-4 z-10 flex flex-col items-start gap-3', panel)}
+          >
+            <IconSegments
+              label="Clube"
+              value={club.id}
+              onChange={(id) => {
+                chooseClub(id)
+                goHome('treinador')
+              }}
+              options={CLUBS.map((c) => ({ value: c.id, label: c.name, icon: <ClubCrest club={c} size={22} /> }))}
+            />
           </motion.div>
         )}
       </AnimatePresence>
@@ -183,11 +227,11 @@ export function Simulator() {
         dragConstraints={boundsRef}
         dragElastic={0}
         initial={false}
-        animate={tasksOpen ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.96 }}
+        animate={cardShown ? { opacity: 1, scale: 1 } : { opacity: 0, scale: 0.96 }}
         transition={{ duration: 0.15, ease: 'easeOut' }}
-        inert={!tasksOpen}
-        aria-hidden={!tasksOpen}
-        className={cn('absolute top-4 left-4 z-10 w-80 origin-top-left', !tasksOpen && 'pointer-events-none')}
+        inert={!cardShown}
+        aria-hidden={!cardShown}
+        className={cn('absolute top-4 left-4 z-10 w-80 origin-top-left', !cardShown && 'pointer-events-none')}
       >
         {/* Modo automático ligado: uma linguetinha (20 de altura) pendurada no meio da borda de cima, para dentro do card (cabe no
             padding de cima, sem cobrir o título), na cor inversa do tema (branca no escuro), fora do layout dele. */}
@@ -238,15 +282,14 @@ export function Simulator() {
 
       {/* Zerar o protótipo, aparelho (abas só com o logo do sistema) e tema do painel (sol / lua), em cima à direita. */}
       <div className={cn('absolute top-4 right-4 z-10 flex items-center gap-4', panel)}>
-        <RestartButton
+        {/* Só depois que a pessoa entrou num caminho (tarefas, tour ou modo livre): na tela inicial não há o que recomeçar. */}
+        {(introDone || freeMode) && <RestartButton
           panelClass={panel}
           onRestart={() => {
             // Como na primeira visita: esquece o clube, volta a conversa e as tarefas ao começo e abre a tela inicial.
-            forgetClub()
-            store.reset()
-            goHome('treinador')
+            restart()
           }}
-        />
+        />}
         <IconSegments
           label="Aparelho"
           value={device.id}
@@ -270,7 +313,7 @@ export function Simulator() {
       </div>
 
       {/* Easter egg no canto de baixo à esquerda (mouse parado ali): botão de confete. */}
-      <ConfettiEgg className={panel} />
+      <ConfettiEgg className={panel} show={testDone} />
 
       {/* Zoom, embaixo à direita. */}
       <div
@@ -304,7 +347,7 @@ function RestartButton({ onRestart, panelClass }: { onRestart: () => void; panel
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger render={<Button variant="outline" className="h-10 gap-1.5 rounded-full bg-background px-4 text-muted-foreground" />}>
-        <HugeiconsIcon icon={RotateLeft01Icon} strokeWidth={2} data-icon="inline-start" />
+        <HugeiconsIcon icon={ReloadIcon} strokeWidth={2} data-icon="inline-start" />
         Recomeçar
       </PopoverTrigger>
       <PopoverContent align="end" className={cn('w-72', panelClass)}>
@@ -312,17 +355,19 @@ function RestartButton({ onRestart, panelClass }: { onRestart: () => void; panel
           <PopoverTitle>Recomeçar o protótipo?</PopoverTitle>
           <PopoverDescription>Volta para a tela inicial, como na primeira visita. O clube escolhido e o que foi feito nas tarefas são apagados.</PopoverDescription>
         </PopoverHeader>
-        <div className="flex justify-end gap-2">
-          <Button variant="ghost" onClick={() => setOpen(false)}>
-            Cancelar
-          </Button>
+        {/* Empilhados, na largura toda: Recomeçar em cima (principal), Cancelar embaixo (flat). */}
+        <div className="flex flex-col gap-2">
           <Button
+            className="w-full"
             onClick={() => {
               setOpen(false)
               onRestart()
             }}
           >
             Recomeçar
+          </Button>
+          <Button variant="ghost" className="w-full" onClick={() => setOpen(false)}>
+            Cancelar
           </Button>
         </div>
       </PopoverContent>
