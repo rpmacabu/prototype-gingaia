@@ -27,7 +27,10 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l)
 }
 
-/** Já escolheu um clube numa visita anterior (o app pula a tela inicial). */
+/** Clube escolhido numa visita anterior, para vir marcado na tela inicial. */
+export const currentHomeClubId = () => home?.id ?? null
+
+/** Já escolheu um clube numa visita anterior (com ?demo=1, o app pula a tela inicial). */
 export const hasHomeClub = () => home !== null
 
 /** Escolha na tela inicial: vira o clube da pessoa (primeiro na lista de conversas) e o da vez. */

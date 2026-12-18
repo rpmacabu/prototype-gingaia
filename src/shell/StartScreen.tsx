@@ -4,7 +4,7 @@ import { LOGO_SEQUENCE, LogoIcon } from '@/app/components/ginga-ball'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { CLUBS, PRODUCT_NAME } from '@/app/data'
-import { chooseClub } from '@/app/club'
+import { chooseClub, currentHomeClubId } from '@/app/club'
 import { ClubCrest } from '@/app/components/club-crest'
 import { store } from '@/app/store'
 import { startTour } from './Tour'
@@ -129,7 +129,8 @@ function ClubPicker({ value, onChange, missing }: { value: string | null; onChan
  * `onTest` e `onExplore`: a casca leva o app ao começo (o card ou a folha abrem só no teste).
  */
 export function StartScreen({ onTest, onExplore, padBottom }: { onTest: () => void; onExplore: () => void; padBottom: number | string }) {
-  const [pick, setPick] = useState<string | null>(null)
+  // O clube guardado de uma visita anterior já vem marcado (pedido do Rafael, 18/12).
+  const [pick, setPick] = useState<string | null>(() => currentHomeClubId())
   const [tried, setTried] = useState(false)
   const picked = CLUBS.find((c) => c.id === pick)
 

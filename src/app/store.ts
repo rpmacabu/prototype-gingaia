@@ -168,13 +168,13 @@ const initial = (run = 0): State => ({
 })
 
 /**
- * Primeira visita: a tela inicial, onde a pessoa escolhe o clube. Nas próximas (o clube fica guardado no navegador), o
- * app abre direto no modo livre. O "Recomeçar" e o "Voltar ao início" do fim do teste voltam para a tela inicial.
+ * Toda abertura da página começa na tela inicial (decisão do Rafael, 18/12), com o clube guardado de uma visita
+ * anterior já marcado. Só o ?demo=1 com o clube guardado pula a tela inicial e abre no teste.
  */
 const demoUrl = () => new URLSearchParams(location.search).get('demo') === '1'
 // Com ?demo=1 (Auto mode) e o clube já escolhido, abre direto no teste, sem a tela inicial.
 const start = (run?: number): State =>
-  hasHomeClub() ? { ...initial(run), introDone: true, freeMode: !demoUrl() } : initial(run)
+  hasHomeClub() && demoUrl() ? { ...initial(run), introDone: true } : initial(run)
 
 let state = start()
 const listeners = new Set<() => void>()
